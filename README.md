@@ -1,6 +1,6 @@
-# Houston Tax Associates — Client Portal (Beta prototype)
+# Uptown Tax Associates — Client Portal (Beta prototype)
 
-White-label client portal for tax offices (sample brand: Houston Tax Associates LLC).
+White-label client portal for tax offices (sample brand: Uptown Tax Associates LLC).
 
 **Live demo:** https://jasonaguirre-bot.github.io/tax-business/
 
