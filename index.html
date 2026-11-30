@@ -7,7 +7,7 @@
 <title>My Tax Client Portal — Beta</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&family=Montserrat:wght@600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&family=Lexend:wght@300;400;500;600&family=Montserrat:wght@600;700;800&display=swap" rel="stylesheet">
 <style>
 /*
 VOICE  calm, trustworthy back-office software for a tax office
@@ -428,6 +428,91 @@ h1{font-weight:700}.ph1{font-weight:800;letter-spacing:-.025em}.ph2,.wzH{font-we
   .side::-webkit-scrollbar{display:none} .shell{grid-template-rows:auto 1fr;align-content:start} .side{align-self:start;align-items:center} .nav{min-height:40px;height:40px}
   .tw{mask-image:linear-gradient(90deg,#000 90%,transparent)}
 }
+
+/* ===== Clean "FreeTaxUSA-style" layer (Nov 30 2026) ===== */
+:root{--ui:'Lexend','Figtree',system-ui,-apple-system,sans-serif;--ink:#22262E;--muted:#6B6863;--pY:#FEF0C2;--pY2:#FEDF86;--pB:#EAF3FF;--pB2:#CCE3FF;--pG:#E7F3D8;--pG2:#BBDF95;--sand:#F7F5F3}
+body{font-family:var(--ui);color:#3A3D44}
+h1,h2,h3,.ph1,.ph2,.wzH,.optN,.price,.kpi .n,.siCard h2,.side .brand b,.cName,.talk h3,.st4 h3{font-family:var(--ui);color:var(--ink)}
+h1,.ph1,.ph2,.wzH{font-weight:500;letter-spacing:-.02em}
+.pbtn{font-family:var(--ui);font-weight:500;border-radius:40px}
+.pbtn.ghost{background:#fff;color:#0A7CF0;border-color:#0A7CF0}
+.pbtn.ghost:hover{background:var(--pB)}
+.card,.siCard,.authBox{border-radius:16px}
+.ftu{background:#fff}
+.ftu .phead{position:sticky;top:0;z-index:30;background:rgba(255,255,255,.96);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);border-bottom:1px solid #EEECE8;padding:10px clamp(16px,4vw,48px)}
+.ftu .plinks a{color:var(--ink);font-weight:400}
+.ftu .phead .pbtn{min-height:42px;padding:8px 20px;font-size:15px}
+.fhero{text-align:center;max-width:900px;margin:0 auto;padding:clamp(44px,7vw,92px) 20px 0}
+.fhero h1{font-size:clamp(44px,7.2vw,78px);line-height:1.02;letter-spacing:-2px;margin:0 auto 18px;max-width:840px}
+.fhero .sub{font-size:clamp(17px,2vw,20px);color:var(--muted);margin:0 auto 30px;max-width:620px;line-height:1.5}
+.ctaStack{display:flex;flex-direction:column;gap:14px;max-width:420px;margin:0 auto}
+.ctaStack .pbtn{width:100%;min-height:54px;font-size:17px}
+.priceLine{display:flex;justify-content:center;gap:10px 24px;flex-wrap:wrap;margin-top:18px;color:var(--muted);font-size:15px}
+.priceLine b{color:var(--ink);font-weight:500}
+.illWrap{max-width:1080px;margin:36px auto 0;padding:0 20px}
+.illWrap .ill{background:var(--pY);border-radius:24px;overflow:hidden;line-height:0}
+.illWrap svg{width:100%;height:auto;display:block}
+.fsec{max-width:1140px;margin:0 auto;padding:clamp(56px,8vw,100px) 20px 0}
+.fsec h2.big{text-align:center;font-weight:500;font-size:clamp(32px,4.6vw,48px);letter-spacing:-1.2px;line-height:1.1;margin:0 0 12px}
+.fsec .lead{text-align:center;color:var(--muted);font-size:18px;margin:0 auto 36px;max-width:640px}
+.fsec>h2.big+.guar,.fsec>h2.big+.steps4,.fsec>h2.big+.tw{margin-top:32px}
+.blocks{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.blk{border-radius:16px;padding:26px 22px 28px;min-height:230px;display:flex;flex-direction:column;gap:10px}
+.blk .bi{font-size:32px;line-height:1}
+.blk h3{font-size:21px;font-weight:500;margin:4px 0 0;letter-spacing:-.3px;color:inherit}
+.blk p{margin:0;font-size:15px;line-height:1.55}
+.b1{background:#0A7CF0;color:#fff}.b2{background:var(--pY2);color:#3D2A06}.b3{background:var(--pG2);color:#1E3A0C}.b4{background:var(--pB2);color:#0C244C}
+.ftu .opts{gap:16px;align-items:stretch}
+.ftu .opt{border:0;border-radius:16px;background:var(--sand)}
+.ftu .opt.rec{background:var(--pB);box-shadow:inset 0 0 0 2px #0A7CF0}
+.ftu .recBar{background:#0A7CF0;color:#fff;font-weight:500;letter-spacing:.08em}
+.ftu .optN{font-weight:500;font-size:22px}
+.ftu .price{font-weight:500;font-size:46px;letter-spacing:-1.5px}
+.ftu .optL{background:transparent;border-top:1px solid rgba(0,0,0,.07)}
+.ftu .optL li::first-letter{color:#027831}
+.guar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.gq{background:#fff;border:1px solid #ECEAE6;border-radius:16px;padding:28px 24px}
+.gq .gi{width:54px;height:54px;border-radius:50%;display:grid;place-items:center;background:var(--pG);font-size:24px;margin-bottom:16px}
+.gq:nth-child(2) .gi{background:var(--pB)}.gq:nth-child(3) .gi{background:var(--pY)}
+.gq h3{font-size:22px;font-weight:500;margin:0 0 8px;letter-spacing:-.3px}
+.gq p{margin:0;color:var(--muted);line-height:1.55}
+.ftu .st4{background:var(--sand);border:0;border-radius:16px;padding:26px 22px}
+.ftu .st4 h3{font-weight:500;font-size:18px}
+.ftu .num{background:#0A7CF0}
+.ftu .cmpT th{background:var(--sand);font-weight:500}
+.ftu .ck{border-color:#027831;color:#027831}
+.ftu .local{max-width:none;background:var(--pG);border-radius:24px;padding:clamp(28px,5vw,56px)}
+.ftu .local .plead{color:#3A3D44}
+.finCta{background:var(--navy);color:#fff;border-radius:24px;text-align:center;padding:clamp(44px,7vw,80px) 22px}
+.finCta h2{color:#fff;font-weight:500;font-size:clamp(30px,4.4vw,46px);letter-spacing:-1px;margin:0 0 10px}
+.finCta p{color:#C3D0E6;margin:0 0 28px;font-size:18px}
+.finCta .pbtn{background:#fff;color:var(--navy);border-color:#fff}
+.finCta .pbtn.ghost{background:transparent;color:#fff;border-color:rgba(255,255,255,.6)}
+.ftuF{margin-top:clamp(56px,8vw,100px);display:grid;grid-template-columns:1fr auto;gap:18px 30px;align-items:center;text-align:left;padding:36px clamp(20px,5vw,60px)}
+.ftuF .fbrand{display:flex;flex-direction:column;gap:10px;color:#C3D0E6;font-size:14px}
+.ftuF .fbrand .lockup{background:#fff;border-radius:12px;padding:8px 12px;width:max-content}
+.ftuF .flinks{display:flex;gap:20px;flex-wrap:wrap}
+.ftuF .fc{grid-column:1/-1;border-top:1px solid rgba(255,255,255,.12);padding-top:16px;font-size:13px}
+@media(max-width:980px){.blocks{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:760px){
+ .ftu .plinks,.ftu .hideS{display:none}
+ .ftu .phead{flex-wrap:nowrap;gap:8px}
+ .ftu .langL{font-size:13px;white-space:nowrap}
+ .ftu .phead .pbtn{padding:7px 14px;min-height:40px;font-size:14px;white-space:nowrap}
+ .fhero h1{letter-spacing:-1.2px}
+ .guar,.ftu .opts{grid-template-columns:minmax(0,1fr)}
+ .ftuF{grid-template-columns:minmax(0,1fr)}
+ 
+}
+@media(max-width:520px){.blocks{grid-template-columns:minmax(0,1fr)}.blk{min-height:0}.ftu .lk{display:none}}
+
+.ftu .phead .pbtn{flex-direction:row;gap:6px}
+.ftu .team{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.ftu .tm{background:#fff;border:0;border-radius:16px;padding:18px 10px;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;width:auto;margin:0}
+.ftu .tm{min-width:0}.ftu .tm .small{font-size:12px;line-height:1.35}
+.tw td .row{flex-wrap:wrap;gap:6px}.tw td .row .btn{white-space:nowrap}
+.ftuF a{text-decoration:none}.ftuF a:hover{text-decoration:underline}
+@media(max-width:760px){.illWrap svg{width:160%;margin-left:-30%}.ftu .tm{padding:14px 6px}.ftu .tm .av{width:48px;height:48px;font-size:17px}}
 </style>
 </head>
 <body>
@@ -936,7 +1021,7 @@ function signInClient(e){const c=S.clients.find(x=>x.email===e);if(c){S.session=
 const TY=(()=>{const d=new Date();return d.getMonth()>=9?d.getFullYear():d.getFullYear()-1;})(); // tax year being filed this season
 const L={
 en:{services:'Services',pricing:'Pricing',hownav:'How it works',signup:'Sign up',signin:'Sign in',other:'Español',
- tag:'FILE ONLINE <b>•</b> LOCAL EXPERTS',hero_t:'Let’s take taxes off your mind',hero_s:'A local preparer files your return for you, from your phone or in our office.',get_started:'Get started',
+ tag:'FILE ONLINE <b>•</b> LOCAL EXPERTS',si_cta:'Sign in to my portal',start_y:'Start my {y} return',pl_from:'from',feat_t:'Why Houston files with us',feat_s:'Real people, real answers, and a portal that makes the paperwork easy.',feat:[['🧑‍💼','A real local preparer','Every return is prepared and reviewed by our Houston team, not a chatbot.'],['💬','English o español','Talk with your preparer in the language you prefer.'],['📱','All from your phone','Snap your W-2s, sign, and track your refund in one place.'],['💵','Pay when we file','No upfront fees. You pay only when your return is ready to file.']],guar_t:'Our promises to you',guar:[['🔍','Every credit we can find','We look for each credit and deduction you qualify for.'],['✅','Double-checked returns','A second preparer reviews your return before it is filed.'],['🔒','Your data stays private','Encrypted uploads, masked SSNs and a secure client portal.']],fin_t:'Let’s get your refund started',fin_s:'It takes about 2 minutes to tell us about your taxes.',foot_tag:'Local tax help for Houston families',hero_t:'Let’s take taxes off your mind',hero_s:'A local preparer files your return for you, from your phone or in our office.',get_started:'Get started',
  refund:'Return filed',yr:'Your return',accepted:'Accepted by the IRS',docs_in:'Documents received',
  si_t:'Let’s get you in to {n}',si_l:'Phone number or email',remember:'Remember me',si_terms:'By signing in, you agree to our Terms and acknowledge our Privacy Policy.',si_new:'New here?',create:'Create an account',
  talk_t:'Talk to a preparer',talk_s:'Book a 30-minute appointment, online or in person.',schedule:'Schedule appointment',call:'Call us',
@@ -963,7 +1048,7 @@ en:{services:'Services',pricing:'Pricing',hownav:'How it works',signup:'Sign up'
  e_req:'Please fill in the required fields',e_email:'Enter a valid email address',e_phone:'Enter a 10-digit phone number',e_zip:'Enter a 5-digit ZIP code',e_code:'That code doesn’t match',e_pick:'Choose at least one option',e_time:'Pick a day and time',
  nf:'We couldn’t find an account for {x}. Let’s create one, it only takes 2 minutes.',welcome:'Welcome! You’re signed in.',booked:'Appointment confirmed ✅'},
 es:{services:'Servicios',pricing:'Precios',hownav:'Cómo funciona',signup:'Registrarse',signin:'Iniciar sesión',other:'English',
- tag:'DECLARE EN LÍNEA <b>•</b> EXPERTOS LOCALES',hero_t:'Olvídese del estrés de los impuestos',hero_s:'Un preparador local hace su declaración por usted, desde su celular o en nuestra oficina.',get_started:'Comenzar',
+ tag:'DECLARE EN LÍNEA <b>•</b> EXPERTOS LOCALES',si_cta:'Entrar a mi portal',start_y:'Comenzar mi declaración {y}',pl_from:'desde',feat_t:'Por qué Houston declara con nosotros',feat_s:'Personas reales, respuestas claras y un portal que facilita el papeleo.',feat:[['🧑‍💼','Un preparador local de verdad','Cada declaración la prepara y revisa nuestro equipo en Houston, no un robot.'],['💬','Inglés o español','Hable con su preparador en el idioma que prefiera.'],['📱','Todo desde su celular','Tome foto de sus W-2, firme y siga su reembolso en un solo lugar.'],['💵','Pague al declarar','Sin pagos por adelantado. Paga solo cuando su declaración esté lista.']],guar_t:'Nuestras promesas',guar:[['🔍','Cada crédito posible','Buscamos cada crédito y deducción para los que califica.'],['✅','Revisada dos veces','Un segundo preparador revisa su declaración antes de enviarla.'],['🔒','Sus datos son privados','Archivos cifrados, SSN ocultos y un portal seguro.']],fin_t:'Empecemos con su reembolso',fin_s:'Toma unos 2 minutos contarnos sobre sus impuestos.',foot_tag:'Ayuda local con impuestos para familias de Houston',hero_t:'Olvídese del estrés de los impuestos',hero_s:'Un preparador local hace su declaración por usted, desde su celular o en nuestra oficina.',get_started:'Comenzar',
  refund:'Declaración enviada',yr:'Su declaración',accepted:'Aceptada por el IRS',docs_in:'Documentos recibidos',
  si_t:'Ingrese a {n}',si_l:'Teléfono o correo electrónico',remember:'Recordarme',si_terms:'Al iniciar sesión, acepta nuestros Términos y nuestra Política de privacidad.',si_new:'¿Es nuevo?',create:'Crear una cuenta',
  talk_t:'Hable con un preparador',talk_s:'Reserve una cita de 30 minutos, en línea o en persona.',schedule:'Agendar cita',call:'Llámenos',
@@ -1008,19 +1093,23 @@ UI.wz=newWz();UI.si={step:'id',id:'',code:'',to:''};
 
 function pubHead(){return `<header class="phead"><a href="#" class="pbrand" data-act="go" data-s="home" aria-label="Home">${brand()}</a>
   <nav class="plinks"><a href="#opts" data-act="jump" data-to="opts">${t('services')}</a><a href="#cmp" data-act="jump" data-to="cmp">${t('pricing')}</a><a href="#how" data-act="jump" data-to="how">${t('hownav')}</a></nav>
-  <span class="sp"></span><button class="lnk" data-act="lang">🌐 ${t('other')}</button>
-  <button class="pbtn ghost" data-act="startWz">${t('signup')}</button><button class="pbtn" data-act="go" data-s="signin">🔒 ${t('signin')}</button></header>`;}
-function heroArt(){return `<svg class="art" viewBox="0 0 520 380" aria-hidden="true"><defs><linearGradient id="gA" x1="0" x2="1"><stop offset="0" stop-color="var(--green-l)"/><stop offset="1" stop-color="var(--green)"/></linearGradient></defs>
-  <ellipse cx="260" cy="360" rx="210" ry="14" fill="rgba(0,0,0,.06)"/>
-  <g transform="translate(150 20)"><rect width="190" height="340" rx="30" fill="#1D2520"/><rect x="10" y="12" width="170" height="316" rx="22" fill="#fff"/><rect x="70" y="20" width="50" height="8" rx="4" fill="#1D2520"/>
-  <text x="26" y="62" font-family="Source Serif 4,Georgia" font-weight="700" font-size="15" fill="#1D2520">${esc(t('yr'))}</text>
-  ${[0,1,2,3].map(i=>`<g transform="translate(26 ${84+i*46})"><circle cx="11" cy="11" r="11" fill="${i<3?'var(--green)':'#E7E2D4'}"/>${i<3?'<path d="M6 11l3.5 3.5L16 8" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round"/>':''}<rect x="32" y="4" width="${[96,80,104,70][i]}" height="7" rx="3.5" fill="#D9D3C2"/><rect x="32" y="15" width="${[60,72,50,64][i]}" height="5" rx="2.5" fill="#EEEAE0"/></g>`).join('')}
-  <rect x="26" y="276" width="138" height="34" rx="17" fill="url(#gA)"/><text x="95" y="298" text-anchor="middle" font-family="Inter" font-weight="700" font-size="12" fill="#fff">${esc(t('get_started'))}</text></g>
-  <g transform="translate(0 92)"><rect width="196" height="92" rx="16" fill="#fff" stroke="#E3DCCB"/><circle cx="30" cy="32" r="14" fill="#EAF7F1"/><path d="M23 32l5 5 9-10" stroke="var(--green)" stroke-width="2.6" fill="none" stroke-linecap="round"/>
-  <text x="52" y="30" font-family="Inter" font-weight="700" font-size="12" fill="#1D2520">${esc(t('refund'))}</text><text x="52" y="46" font-family="Inter" font-size="10.5" fill="#66706A">${esc(t('accepted'))}</text>
-  <rect x="18" y="62" width="160" height="8" rx="4" fill="#EEEAE0"/><rect x="18" y="62" width="160" height="8" rx="4" fill="var(--gold)"/></g>
-  <g transform="translate(326 222)"><rect width="194" height="70" rx="16" fill="#fff" stroke="#E3DCCB"/><rect x="16" y="16" width="30" height="38" rx="5" fill="#F6F2E8" stroke="#D9D3C2"/><rect x="22" y="25" width="18" height="3" rx="1.5" fill="#B9B29E"/><rect x="22" y="32" width="14" height="3" rx="1.5" fill="#B9B29E"/>
-  <text x="58" y="33" font-family="Inter" font-weight="700" font-size="12" fill="#1D2520">W-2 · 1099</text><text x="58" y="50" font-family="Inter" font-size="10" fill="var(--green)">✓ ${esc(t('docs_in'))}</text></g></svg>`;}
+  <span class="sp"></span><button class="lnk langL" data-act="lang">🌐 ${t('other')}</button>
+  <button class="pbtn ghost hideS" data-act="startWz">${t('signup')}</button><button class="pbtn" data-act="go" data-s="signin"><span class="lk">🔒</span> ${t('signin')}</button></header>`;}
+function heroArt(){const F="Lexend,Figtree,sans-serif";return `<svg class="ill" viewBox="0 0 1040 440" aria-hidden="true" preserveAspectRatio="xMidYMax slice">
+  <circle cx="860" cy="96" r="52" fill="#FBD15A"/><circle cx="860" cy="96" r="76" fill="#FBD15A" opacity=".25"/>
+  <g fill="#fff" opacity=".9"><ellipse cx="170" cy="92" rx="58" ry="20"/><ellipse cx="214" cy="80" rx="40" ry="22"/><ellipse cx="710" cy="150" rx="46" ry="15"/><ellipse cx="742" cy="140" rx="30" ry="17"/></g>
+  <g fill="#CCE3FF"><rect x="30" y="250" width="70" height="190"/><rect x="108" y="210" width="54" height="230"/><rect x="170" y="268" width="80" height="172"/><path d="M262 440V196l34-30 34 30v244z"/><rect x="694" y="232" width="62" height="208"/><rect x="764" y="196" width="48" height="244"/><path d="M820 440V226h66v214z"/><rect x="896" y="262" width="58" height="178"/><rect x="962" y="214" width="56" height="226"/></g>
+  <g fill="#80C2FF"><rect x="60" y="300" width="64" height="140"/><path d="M200 440V238l26-22 26 22v202z"/><rect x="304" y="290" width="52" height="150"/><rect x="726" y="286" width="58" height="154"/><path d="M842 440V250l22-18 22 18v190z"/><rect x="930" y="300" width="60" height="140"/></g>
+  <rect x="0" y="404" width="1040" height="36" fill="#BBDF95"/>
+  <g transform="translate(424 70)"><rect width="196" height="350" rx="30" fill="#1C2B45"/><rect x="10" y="12" width="176" height="326" rx="22" fill="#fff"/><rect x="73" y="20" width="50" height="8" rx="4" fill="#1C2B45"/>
+  <text x="26" y="62" font-family="${F}" font-weight="500" font-size="15" fill="#22262E">${esc(t('yr'))} ${TY}</text>
+  ${[0,1,2,3].map(i=>`<g transform="translate(26 ${84+i*46})"><circle cx="11" cy="11" r="11" fill="${i<3?'#0A7CF0':'#E8E6E1'}"/>${i<3?'<path d="M6 11l3.5 3.5L16 8" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round"/>':''}<rect x="32" y="4" width="${[96,80,104,70][i]}" height="7" rx="3.5" fill="#DAD7D0"/><rect x="32" y="15" width="${[60,72,50,64][i]}" height="5" rx="2.5" fill="#EEECE7"/></g>`).join('')}
+  <rect x="26" y="280" width="144" height="36" rx="18" fill="#0A7CF0"/><text x="98" y="303" text-anchor="middle" font-family="${F}" font-weight="500" font-size="12.5" fill="#fff">${esc(t('get_started'))}</text></g>
+  <g transform="translate(196 150)"><rect width="206" height="84" rx="16" fill="#fff"/><circle cx="32" cy="32" r="15" fill="#E7F3D8"/><path d="M25 32l5 5 9-10" stroke="#027831" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+  <text x="56" y="30" font-family="${F}" font-weight="500" font-size="13" fill="#22262E">${esc(t('refund'))}</text><text x="56" y="47" font-family="${F}" font-size="11" fill="#6B6863">${esc(t('accepted'))}</text>
+  <rect x="18" y="62" width="170" height="7" rx="3.5" fill="#BBDF95"/></g>
+  <g transform="translate(640 250)"><rect width="200" height="70" rx="16" fill="#fff"/><rect x="16" y="16" width="30" height="38" rx="5" fill="#FEF0C2"/><rect x="22" y="25" width="18" height="3" rx="1.5" fill="#C9A227"/><rect x="22" y="32" width="14" height="3" rx="1.5" fill="#C9A227"/>
+  <text x="58" y="33" font-family="${F}" font-weight="500" font-size="13" fill="#22262E">W-2 · 1099</text><text x="58" y="50" font-family="${F}" font-size="11" fill="#027831">✓ ${esc(t('docs_in'))}</text></g></svg>`;}
 function siForm(compact){const s=UI.si;let rem='';try{rem=localStorage.getItem('mtcp_remember')||'';}catch(e){}
   if(s.step==='code')return `<p class="muted" style="margin:0 0 12px">${t('w6_s',{to:'<b>'+esc(s.to)+'</b>'})}</p>
     <input class="i code" id="siCode" inputmode="numeric" maxlength="6" placeholder="••••••" autocomplete="one-time-code">
@@ -1035,19 +1124,24 @@ function siForm(compact){const s=UI.si;let rem='';try{rem=localStorage.getItem('
     ${compact?'':'<div class="demoNote" style="margin-top:12px">Demo: try <b>maria@example.com</b> or <b>(713) 555-0142</b></div>'}`;}
 
 function home(){const st=S.settings,pr=[st.price0||'$149',st.price1||'$199',st.price2||'$299'];const O=t('o');
-  return `<div class="pub">${pubHead()}
-  <section class="hero"><div class="heroCard"><div class="eyebrow2">${t('tag')}</div><h1 class="ph1">${t('hero_t')}</h1><p class="plead">${t('hero_s')}</p><button class="pbtn lg" data-act="startWz">${t('get_started')}</button>${heroArt()}</div>
-  <div class="heroSide"><div class="siCard">${logo()}<h2 style="margin:14px 0 16px">${t('si_t',{n:esc(st.name)})}</h2>${siForm(true)}</div>
-  <div class="talk"><h3>📅 ${t('talk_t')}</h3><p class="muted" style="margin:6px 0 12px">${t('talk_s')}</p><div class="row"><button class="pbtn sm" data-act="startWz">${t('schedule')}</button><a class="pbtn sm ghost" href="tel:${digits(st.phone)}">📞 ${t('call')} ${esc(st.phone)}</a></div></div></div></section>
-  <section class="band" id="opts"><h2 class="ph2">${t('opts_t')}</h2><div class="opts">${O.map((o,i)=>`<div class="opt ${i===1?'rec':''}">${i===1?`<div class="recBar">${t('rec')}</div>`:''}<div class="optIn"><div class="optN">${logo('xs')} ${o[0]}</div><p class="optD">${o[1]}</p><div class="muted small">${t('starting')}</div><div class="price">${esc(pr[i])}</div>
-    <button class="pbtn wide sq" data-act="startWz" data-mode="${['upload','online','online'][i]}">${t('get_started')}<small>${t('pay_when')}</small></button></div><ul class="optL">${o[2].map(x=>`<li>✓ ${x}</li>`).join('')}</ul></div>`).join('')}</div><p class="tiny" style="text-align:center">${t('sample')}</p></section>
-  <section class="band" id="how" style="background:var(--cream)"><h2 class="ph2">${t('how_t')}</h2><div class="steps4">${t('how').map((h,i)=>`<div class="st4"><b class="num">${i+1}</b><h3>${h[0]}</h3><p class="muted small">${h[1]}</p></div>`).join('')}</div></section>
-  <section class="band" id="cmp"><h2 class="ph2">${t('cmp_t')}</h2><div class="tw" style="max-width:1000px;margin:0 auto"><table class="cmpT"><tr><th>${t('cmp_inc')}</th>${O.map(o=>`<th style="text-align:center">${o[0]}</th>`).join('')}</tr>
+  return `<div class="pub ftu">${pubHead()}
+  <section class="fhero"><div class="eyebrow2">${t('tag')}</div><h1>${t('hero_t')}</h1><p class="sub">${t('hero_s')}</p>
+    <div class="ctaStack"><button class="pbtn ghost" data-act="go" data-s="signin">${t('si_cta')}</button><button class="pbtn" data-act="startWz">${t('start_y',{y:TY})}</button></div>
+    <div class="priceLine">${O.map((o,i)=>`<span>${o[0]} <b>${esc(pr[i])}</b></span>`).join('')}</div></section>
+  <div class="illWrap"><div class="ill">${heroArt()}</div></div>
+  <section class="fsec"><h2 class="big">${t('feat_t')}</h2><p class="lead">${t('feat_s')}</p>
+    <div class="blocks">${t('feat').map((f,i)=>`<div class="blk b${i+1}"><span class="bi">${f[0]}</span><h3>${f[1]}</h3><p>${f[2]}</p></div>`).join('')}</div></section>
+  <section class="fsec" id="opts"><h2 class="big">${t('opts_t')}</h2><p class="lead">${t('pay_when')}</p><div class="opts">${O.map((o,i)=>`<div class="opt ${i===1?'rec':''}">${i===1?`<div class="recBar">${t('rec')}</div>`:''}<div class="optIn"><div class="optN">${o[0]}</div><p class="optD">${o[1]}</p><div class="muted small">${t('starting')}</div><div class="price">${esc(pr[i])}</div>
+    <button class="pbtn wide" data-act="startWz" data-mode="${['upload','online','online'][i]}">${t('get_started')}</button></div><ul class="optL">${o[2].map(x=>`<li>✓ ${x}</li>`).join('')}</ul></div>`).join('')}</div><p class="tiny" style="text-align:center">${t('sample')}</p></section>
+  <section class="fsec"><h2 class="big">${t('guar_t')}</h2><div class="guar">${t('guar').map(g=>`<div class="gq"><span class="gi">${g[0]}</span><h3>${g[1]}</h3><p>${g[2]}</p></div>`).join('')}</div></section>
+  <section class="fsec" id="how"><h2 class="big">${t('how_t')}</h2><div class="steps4">${t('how').map((h,i)=>`<div class="st4"><b class="num">${i+1}</b><h3>${h[0]}</h3><p class="muted small">${h[1]}</p></div>`).join('')}</div></section>
+  <section class="fsec" id="cmp"><h2 class="big">${t('cmp_t')}</h2><div class="tw" style="max-width:1000px;margin:0 auto"><table class="cmpT"><tr><th>${t('cmp_inc')}</th>${O.map(o=>`<th style="text-align:center">${o[0]}</th>`).join('')}</tr>
     ${t('cmp').map((r,i)=>`<tr><td>${r}</td>${[0,1,2].map(c=>`<td style="text-align:center">${[[1,1,1],[1,1,1],[1,1,1],[0,1,1],[0,0,1],[0,0,1]][i][c]?'<span class="ck">✓</span>':''}</td>`).join('')}</tr>`).join('')}
     <tr><td></td>${[0,1,2].map(i=>`<td style="text-align:center"><button class="pbtn sm" data-act="startWz">${t('get_started')}</button></td>`).join('')}</tr></table></div></section>
-  <section class="band local"><div><h2 class="ph2" style="text-align:left">${t('local_t')}</h2><p class="plead">${t('local_s')}</p><div class="row"><button class="pbtn lg" data-act="startWz">${t('schedule')}</button><a class="pbtn lg ghost" href="tel:${digits(st.phone)}">📞 ${t('call')}</a></div></div>
-    <div class="team">${S.agents.filter(a=>a.active).slice(0,3).map(a=>`<div class="tm"><div class="av" style="background:${prof(a).color}">${initials(a.name)}</div><b>${esc(a.name.split(' ')[0])}</b><span class="muted small">${prof(a).langs.join(' · ')}</span></div>`).join('')}</div></section>
-  <footer class="pfoot"><a href="#" data-act="go" data-s="trust">${t('trust')}</a><a href="#" data-act="go" data-s="officeLogin">${t('staff')}</a><a href="#" data-act="go" data-s="gate">${t('entrances')}</a><span>© ${new Date().getFullYear()} ${esc(st.name)}</span></footer></div>`;}
+  <section class="fsec"><div class="local"><div><h2 class="big" style="text-align:left">${t('local_t')}</h2><p class="plead">${t('local_s')}</p><div class="row"><button class="pbtn" data-act="startWz">${t('schedule')}</button><a class="pbtn ghost" href="tel:${digits(st.phone)}">📞 ${t('call')} ${esc(st.phone)}</a></div></div>
+    <div class="team">${S.agents.filter(a=>a.active).slice(0,3).map(a=>`<div class="tm"><div class="av" style="background:${prof(a).color}">${initials(a.name)}</div><b>${esc(a.name.split(' ')[0])}</b><span class="muted small">${prof(a).langs.join(' · ')}</span></div>`).join('')}</div></div></section>
+  <section class="fsec"><div class="finCta"><h2>${t('fin_t')}</h2><p>${t('fin_s')}</p><div class="ctaStack"><button class="pbtn" data-act="startWz">${t('start_y',{y:TY})}</button><button class="pbtn ghost" data-act="go" data-s="signin">${t('si_cta')}</button></div></div></section>
+  <footer class="pfoot ftuF"><div class="fbrand">${brand()}<span>${t('foot_tag')}</span></div><div class="flinks"><a href="#" data-act="go" data-s="trust">${t('trust')}</a><a href="#" data-act="go" data-s="officeLogin">${t('staff')}</a><a href="#" data-act="go" data-s="gate">${t('entrances')}</a><a href="tel:${digits(st.phone)}">${esc(st.phone)}</a></div><span class="fc">© ${new Date().getFullYear()} ${esc(st.name)} · ${OFFICE_ADDR}</span></footer></div>`;}
 
 function signinPage(){return `<div class="pub"><div class="sibar"><span class="muted small">${t('si_new')}</span><button class="pbtn sm ghost" data-act="startWz">${t('create')}</button><button class="lnk" data-act="lang">🌐 ${t('other')}</button></div>
   <div class="siWrap"><div class="siCard solo"><div style="text-align:center">${logo()}<h2 style="margin:14px 0 18px">${t('si_t',{n:esc(S.settings.name)})}</h2></div>${siForm()}</div></div>
