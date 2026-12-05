@@ -519,6 +519,16 @@ h1,.ph1,.ph2,.wzH{font-weight:500;letter-spacing:-.02em}
 span.bad{color:var(--red)}
 .wzBody .chipsQ{margin-top:18px}
 .who{display:flex;gap:10px;align-items:center}
+
+/* compliance: legal pages, 7216 consent, MFA */
+.legal{max-width:760px;margin:0 auto;padding:22px 18px 80px;line-height:1.6;font-size:16px}
+.legal h1{font-size:28px;line-height:1.25;margin:14px 0 8px}.legal h2{font-size:19px;margin:26px 0 6px}.legal ul{padding-left:22px;margin:6px 0}.legal li{margin:4px 0}
+.c7t{border-collapse:collapse;margin:14px 0;width:100%}.c7t th{text-align:left;padding:7px 12px 7px 0;vertical-align:top;width:36%;font-weight:600}.c7t td{padding:7px 0}.c7t tr{border-bottom:1px solid var(--line)}
+.qr{display:flex;justify-content:center;margin:12px 0}.qr svg{width:200px;height:200px;background:#fff;padding:8px;border:1px solid var(--line);border-radius:12px}
+.key{font-size:13px;word-break:break-all;background:#F4EFE6;padding:2px 6px;border-radius:6px}
+.mfaSteps{text-align:left;padding-left:22px;margin:10px 0}
+.consRow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
+@media print{.phead,.noprint,#toasts{display:none!important}.legal{padding:0}}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js" crossorigin="anonymous"></script>
 </head>
@@ -650,6 +660,7 @@ async function boot(){
   document.title=OFFICE.name+' — Client Portal';
   const {data:{session}}=await sb.auth.getSession();SESSION=session;
   sb.auth.onAuthStateChange((ev,s)=>{const was=!!SESSION;SESSION=s;if(ev==='SIGNED_IN'&&!was)afterAuth();if(ev==='SIGNED_OUT'){ME={staff:null};C=null;O=null;UI.screen='home';render();}});
+  const sp=QS.get('s');if(sp==='privacy'||sp==='terms'){UI.legal=sp;UI.legalFrom=null;UI.screen='legal';return render();}
   if(SESSION)await afterAuth();else{UI.screen=QS.get('s')==='signin'?'signin':'home';render();}
 }
 async function afterAuth(){
@@ -660,6 +671,7 @@ async function afterAuth(){
   if(UI.wz&&UI.wz.pending){return finishSignup();}
   if(ME.staff){
     if(ME.staff.office_id!==OFFICE.id){const {data:o}=await sb.from('offices').select('slug').eq('id',ME.staff.office_id).maybeSingle();if(o){SLUG=o.slug;OFFICE=await loadOfficePublic(SLUG);history.replaceState(null,'','?o='+SLUG);}}
+    if(!(await mfaOk()))return render();
     UI.screen='office';await loadOffice();return render();
   }
   const mine=(data.clients||[]).find(c=>c.office_id===OFFICE.id);
@@ -681,12 +693,13 @@ async function loadClient(){
   const uid=SESSION.user.id;
   const {data:c}=await sb.from('clients').select('*').eq('user_id',uid).eq('office_id',OFFICE.id).maybeSingle();
   if(!c){UI.screen='noaccess';return;}
-  const [d,m,a]=await Promise.all([
+  const [d,m,a,cs]=await Promise.all([
     sb.from('documents').select('*').eq('client_id',c.id).order('created_at'),
     sb.from('messages').select('*').eq('client_id',c.id).order('created_at'),
-    sb.from('appointments').select('*').eq('client_id',c.id).order('starts_at')]);
+    sb.from('appointments').select('*').eq('client_id',c.id).order('starts_at'),
+    sb.from('consents').select('kind,granted,created_at,expires_at').eq('client_id',c.id).order('created_at',{ascending:false})]);
   let prep=null;if(c.assigned_staff){const r=await sb.from('staff').select('name,langs').eq('user_id',c.assigned_staff).maybeSingle();prep=r.data;}
-  C={c,docs:d.data||[],msgs:m.data||[],appts:a.data||[],prep};
+  C={c,docs:d.data||[],msgs:m.data||[],appts:a.data||[],cons:cs.data||[],prep};
   if(c.lang&&!localStorage.getItem('utp_lang'))UI.lang=c.lang;
   live('c-'+c.id,[['messages','client_id=eq.'+c.id],['appointments','client_id=eq.'+c.id],['clients','id=eq.'+c.id],['documents','client_id=eq.'+c.id]],async()=>{await loadClient();render();});
 }
@@ -710,11 +723,12 @@ async function loadOffice(){
   live('o-'+ME.staff.office_id,[['messages','office_id=eq.'+ME.staff.office_id],['appointments','office_id=eq.'+ME.staff.office_id],['documents','office_id=eq.'+ME.staff.office_id],['clients','office_id=eq.'+ME.staff.office_id]],async()=>{await loadOffice();render();});
 }
 async function loadFile(cid){
-  const [d,m,a]=await Promise.all([
+  const [d,m,a,cs]=await Promise.all([
     sb.from('documents').select('*').eq('client_id',cid).order('created_at'),
     sb.from('messages').select('*').eq('client_id',cid).order('created_at'),
-    sb.from('activity').select('*').eq('client_id',cid).order('created_at',{ascending:false}).limit(100)]);
-  CF={cid,docs:d.data||[],msgs:m.data||[],log:a.data||[]};
+    sb.from('activity').select('*').eq('client_id',cid).order('created_at',{ascending:false}).limit(100),
+    sb.from('consents').select('kind,granted,created_at,expires_at,signer_name').eq('client_id',cid).order('created_at',{ascending:false})]);
+  CF={cid,docs:d.data||[],msgs:m.data||[],log:a.data||[],cons:cs.data||[]};
   if(UI.ctab==='messages'&&CF.msgs.some(x=>x.sender_role==='client'&&!x.read_at)){await sb.from('messages').update({read_at:new Date().toISOString()}).eq('client_id',cid).eq('sender_role','client').is('read_at',null);if(O)O.unread[cid]=0;}
 }
 const staffName=id=>(O?.staff||[]).find(s=>s.user_id===id)?.name||'Unassigned';
@@ -750,7 +764,7 @@ function home(){const pr=(OFFICE.settings&&OFFICE.settings.prices)||['$149','$19
   ${ag.length?`<section class="fsec"><div class="local"><div><h2 class="big" style="text-align:left">${t('team_t')}</h2><div class="row" style="margin-top:14px"><button class="pbtn" data-act="startWz">${t('get_started')}</button>${OFFICE.phone?`<a class="pbtn ghost" href="tel:${esc(OFFICE.phone.replace(/\D/g,''))}">📞 ${t('call')} ${esc(OFFICE.phone)}</a>`:''}</div></div>
   <div class="team">${ag.slice(0,3).map((a,i)=>`<div class="tm"><div class="av" style="background:${['#1F6B4C','#2F5E8C','#8A4B2A'][i%3]}">${esc(initials(a.first))}</div><b>${esc(a.first)}</b><span class="muted small">${esc((a.langs||[]).join(' · '))}</span></div>`).join('')}</div></div></section>`:''}
   <section class="fsec"><div class="finCta"><h2>${t('hero_t')}</h2><div class="ctaStack" style="margin-top:22px"><button class="pbtn" data-act="startWz">${t('start_y',{y:TY})}</button><button class="pbtn ghost" data-act="goSignin">${t('si_cta')}</button></div></div></section>
-  <footer class="pfoot ftuF"><div class="fbrand">${brand()}</div><div class="flinks"><a href="#" data-act="goSignin">${t('staff')}</a>${OFFICE.phone?`<a href="tel:${esc(OFFICE.phone.replace(/\D/g,''))}">${esc(OFFICE.phone)}</a>`:''}</div><span class="fc">© ${new Date().getFullYear()} ${esc(OFFICE.name)}${OFFICE.city?' · '+esc(OFFICE.city):''}</span></footer></div>`;}
+  <footer class="pfoot ftuF"><div class="fbrand">${brand()}</div><div class="flinks"><a href="#" data-act="goSignin">${t('staff')}</a><a href="#" data-act="legal" data-k="privacy">${E('Privacidad','Privacy')}</a><a href="#" data-act="legal" data-k="terms">${E('Términos','Terms')}</a>${OFFICE.phone?`<a href="tel:${esc(OFFICE.phone.replace(/\D/g,''))}">${esc(OFFICE.phone)}</a>`:''}</div><span class="fc">© ${new Date().getFullYear()} ${esc(OFFICE.name)}${OFFICE.city?' · '+esc(OFFICE.city):''} · ${E('Portal por','Portal by')} Starling AI</span></footer></div>`;}
 
 function signinPage(){const s=UI.si;
   const body=s.step==='code'
@@ -762,10 +776,10 @@ function signinPage(){const s=UI.si;
      <button class="pbtn wide" style="margin-top:14px" data-act="siSend" ${UI.busy?'disabled':''}>🔒 ${t('si_send')}</button>
      <p style="text-align:center;margin:14px 0 0">${t('si_new')} <a href="#" data-act="startWz"><b>${t('si_create')}</b></a></p>`;
   return `<div class="pub"><div class="sibar"><a href="#" data-act="home" class="small">← ${esc(OFFICE.name)}</a><span class="sp"></span><button class="lnk" data-act="lang">🌐 ${t('other')}</button></div>
-  <div class="siWrap"><div class="siCard solo"><div style="text-align:center">${logo()}<h2 style="margin:14px 0 18px">${t('si_t',{n:esc(OFFICE.name)})}</h2></div>${body}</div></div></div>`;}
+  <div class="siWrap"><div class="siCard solo"><div style="text-align:center">${logo()}<h2 style="margin:14px 0 18px">${t('si_t',{n:esc(OFFICE.name)})}</h2></div>${body}<p class="small muted" style="text-align:center;margin:18px 0 0"><a href="#" data-act="legal" data-k="privacy">${E('Privacidad','Privacy')}</a> · <a href="#" data-act="legal" data-k="terms">${E('Términos','Terms')}</a></p></div></div></div>`;}
 
 /* ---------- sign-up wizard ---------- */
-function newWz(){return {step:0,help:[],inc:[],mode:null,day:null,slot:null,first:'',last:'',phone:'',email:SESSION?.user?.email||'',lang:UI.lang,consent:false,pending:false,err:{}};}
+function newWz(){return {step:0,help:[],inc:[],mode:null,day:null,slot:null,first:'',last:'',phone:'',email:SESSION?.user?.email||'',lang:UI.lang,terms:false,texts:false,pending:false,err:{}};}
 function wizard(){const w=UI.wz;const signedIn=!!SESSION;const total=signedIn?4:5;const pct=Math.round((w.step+1)/total*100);let body='';
   if(w.step===0)body=`<h1 class="wzH">${t('wz_help')}</h1><p class="muted">${t('wz_help_s')}</p><div class="chipsQ">${t('help').map((h,i)=>`<button class="chipq ${w.help.includes(i)?'on':''}" data-act="wzToggle" data-k="help" data-i="${i}" aria-pressed="${w.help.includes(i)}">${esc(h.replace('{y}',TY))}</button>`).join('')}</div>`;
   else if(w.step===1)body=`<h1 class="wzH">${t('wz_inc',{y:TY})}</h1><div class="chipsQ">${t('inc').map((h,i)=>`<button class="chipq ${w.inc.includes(i)?'on':''}" data-act="wzToggle" data-k="inc" data-i="${i}" aria-pressed="${w.inc.includes(i)}">${esc(h)}</button>`).join('')}</div>`;
@@ -780,7 +794,8 @@ function wizard(){const w=UI.wz;const signedIn=!!SESSION;const total=signedIn?4:
     <label class="f">${t('wz_phone')}<input class="i ${e.phone?'bad':''}" id="wzPhone" type="tel" autocomplete="tel" value="${esc(w.phone)}" placeholder="(713) 555-0142"></label>
     <label class="f">${t('wz_email')}<input class="i ${e.email?'bad':''}" id="wzEmail" type="email" autocomplete="email" value="${esc(w.email)}" ${signedIn?'readonly':''}></label>
     <label class="f">${t('wz_lang')}<select class="i" id="wzLang"><option value="es" ${w.lang==='es'?'selected':''}>Español</option><option value="en" ${w.lang==='en'?'selected':''}>English</option></select></label></div>
-    <label class="row small" style="margin-top:16px;max-width:620px;align-items:flex-start;gap:10px"><input type="checkbox" id="wzConsent" ${w.consent?'checked':''} style="width:20px;height:20px;flex:none;accent-color:var(--green)"> <span class="${e.consent?'bad':''}">${t('wz_consent')}</span></label>`;}
+    <label class="row small" style="margin-top:16px;max-width:620px;align-items:flex-start;gap:10px"><input type="checkbox" id="wzTerms" ${w.terms?'checked':''} style="width:20px;height:20px;flex:none;accent-color:var(--green)"> <span class="${e.terms?'bad':''}">${E('Acepto los <a href="#" data-act="legal" data-k="terms">Términos de uso</a> y he leído el <a href="#" data-act="legal" data-k="privacy">Aviso de privacidad</a>.','I agree to the <a href="#" data-act="legal" data-k="terms">Terms of use</a> and have read the <a href="#" data-act="legal" data-k="privacy">Privacy notice</a>.')}</span></label>
+    <label class="row small" style="margin-top:12px;max-width:620px;align-items:flex-start;gap:10px"><input type="checkbox" id="wzTexts" ${w.texts?'checked':''} style="width:20px;height:20px;flex:none;accent-color:var(--green)"> <span>${t('wz_consent')} ${E('(Opcional)','(Optional)')}</span></label>`;}
   else if(w.step===4)body=`<h1 class="wzH">${t('wz_verify')}</h1><p class="muted">${t('wz_verify_s',{e:'<b>'+esc(w.email)+'</b>'})}</p>
     <input class="i code" id="wzCode" inputmode="numeric" autocomplete="one-time-code" maxlength="10" placeholder="••••••••" style="max-width:260px" data-enter="wzVerify">
     <div class="row" style="margin-top:12px"><a href="#" class="small" data-act="wzResend">${UI.lang==='es'?'Reenviar código':'Resend code'}</a></div>`;
@@ -789,11 +804,11 @@ function wizard(){const w=UI.wz;const signedIn=!!SESSION;const total=signedIn?4:
   <div class="prog"><i style="width:${pct}%"></i></div><div class="wzBody" style="max-width:760px;margin:0 auto;padding:28px 18px 120px">${body}</div>
   <div class="wzFoot"><button class="lnk big" data-act="wzBack">‹ ${t('back')}</button><button class="pbtn" data-act="${w.step===4?'wzVerify':'wzNext'}" ${UI.busy?'disabled':''}>${last?t('finish'):t('next')}</button></div></div>`;}
 function captureWz(){const w=UI.wz;if(!w)return;const g=id=>{const e=document.getElementById(id);return e?e.value:null;};
-  if(w.step===3){w.first=(g('wzFirst')??w.first).trim();w.last=(g('wzLast')??w.last).trim();w.phone=(g('wzPhone')??w.phone).trim();if(!SESSION)w.email=(g('wzEmail')??w.email).trim().toLowerCase();w.lang=g('wzLang')||w.lang;const c=document.getElementById('wzConsent');if(c)w.consent=c.checked;}}
+  if(w.step===3){w.first=(g('wzFirst')??w.first).trim();w.last=(g('wzLast')??w.last).trim();w.phone=(g('wzPhone')??w.phone).trim();if(!SESSION)w.email=(g('wzEmail')??w.email).trim().toLowerCase();w.lang=g('wzLang')||w.lang;const c=document.getElementById('wzTerms');if(c)w.terms=c.checked;const x=document.getElementById('wzTexts');if(x)w.texts=x.checked;}}
 async function wzNext(){const w=UI.wz;captureWz();
   if(w.step===2&&!w.mode)return;
   if(w.step===2&&w.mode!=='upload'&&!w.slot){toast(t('ap_pick'));return;}
-  if(w.step===3){w.err={first:w.first.length<1,last:w.last.length<1,phone:w.phone.replace(/\D/g,'').length<10,email:!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(w.email),consent:!w.consent};
+  if(w.step===3){w.err={first:w.first.length<1,last:w.last.length<1,phone:w.phone.replace(/\D/g,'').length<10,email:!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(w.email),terms:!w.terms};
     if(Object.values(w.err).some(Boolean)){toast(t('req'));return render();}
     if(SESSION){w.pending=true;return finishSignup();}
     UI.busy=true;render();const ok=await sendCode(w.email);UI.busy=false;if(ok){w.step=4;w.pending=true;}return render();}
@@ -801,10 +816,14 @@ async function wzNext(){const w=UI.wz;captureWz();
 async function finishSignup(){const w=UI.wz;UI.busy=true;UI.screen='loading';render();
   const appt=w.mode&&w.mode!=='upload'&&w.day&&w.slot?tzISO(w.day,w.slot):null;
   const {error}=await sb.rpc('start_client',{p_slug:SLUG,p_name:(w.first+' '+w.last).trim(),p_phone:w.phone,p_lang:w.lang,
-    p_intake:{help:w.help,inc:w.inc,mode:w.mode,consent:{texts:true,at:new Date().toISOString()}},p_appt_at:appt,p_appt_mode:w.mode==='upload'?'online':(w.mode||'online')});
+    p_intake:{help:w.help,inc:w.inc,mode:w.mode,consent:{texts:!!w.texts,at:new Date().toISOString()}},p_appt_at:appt,p_appt_mode:w.mode==='upload'?'online':(w.mode||'online')});
   UI.busy=false;
   if(error){toast(t('err')+' ('+error.message+')');UI.screen='wz';w.pending=false;w.step=3;return render();}
-  setLang(w.lang);UI.wz=null;await sb.rpc('claim_access');UI.screen='portal';UI.tab='docs';await loadClient();render();toast(t('welcome'));}
+  const texts=!!w.texts;setLang(w.lang);UI.wz=null;await sb.rpc('claim_access');
+  await recordConsent('terms',true);if(texts)await recordConsent('sms',true);
+  UI.tab='docs';await loadClient();
+  if((OFFICE.settings||{}).consent7216&&!lastCons(C&&C.cons,'use7216')){UI.c7from='portal';UI.screen='c7216';render();scrollTo(0,0);toast(t('welcome'));return;}
+  UI.screen='portal';render();toast(t('welcome'));}
 
 /* ================== CLIENT PORTAL ================== */
 const CTABS=[['overview','🏠','tab_over'],['docs','📄','tab_docs'],['messages','💬','tab_msgs'],['appts','📅','tab_appts'],['profile','👤','tab_prof']];
@@ -843,7 +862,7 @@ function clientTab(c,miss){const req=required(c);
     <label class="f">${t('wz_phone')}<input class="i" id="pfPhone" type="tel" value="${esc(c.phone||'')}"></label>
     <label class="f">${t('wz_email')}<input class="i" value="${esc(c.email)}" readonly></label>
     <label class="f">${t('wz_lang')}<select class="i" id="pfLang"><option value="es" ${c.lang==='es'?'selected':''}>Español</option><option value="en" ${c.lang==='en'?'selected':''}>English</option></select></label></div>
-    <button class="btn" style="margin-top:14px" data-act="pfSave">${t('save')}</button></div>`;
+    <button class="btn" style="margin-top:14px" data-act="pfSave">${t('save')}</button></div>${consentCard()}`;
   }return '';}
 let readTimer=null;
 function markRead(){if(!C||!C.msgs.some(m=>m.sender_role==='staff'&&!m.read_at))return;clearTimeout(readTimer);readTimer=setTimeout(async()=>{await sb.from('messages').update({read_at:new Date().toISOString()}).eq('client_id',C.c.id).eq('sender_role','staff').is('read_at',null);C.msgs.forEach(m=>{if(m.sender_role==='staff')m.read_at=m.read_at||new Date().toISOString();});},400);}
@@ -879,7 +898,7 @@ function officeTab(admin){const cl=O.clients;
   case 'appts':{const list=O.appts.filter(a=>new Date(a.starts_at)>Date.now()-864e5);
     return `<div class="tw"><table><tr><th>Client</th><th>When</th><th>Type</th><th>Status</th><th></th></tr>${list.length?list.map(a=>`<tr><td><a href="#" data-act="openClient" data-id="${a.client_id}">${esc(clientById(a.client_id)?.name||'Client')}</a></td><td>${esc(fmtDT(a.starts_at))}</td><td>${esc({online:'Online',person:'In office',phone:'Phone'}[a.mode]||a.mode)}</td><td>${apPillEn(a.status)}</td><td>${apActions(a)}</td></tr>`).join(''):'<tr><td colspan="5"><div class="empty">No upcoming appointments.</div></td></tr>'}</table></div>`;}
   case 'team':return `<div class="card"><div class="spread"><h2 style="margin:0">Staff</h2><button class="btn" data-act="inviteStaff">+ Invite staff</button></div>
-    <div class="tw" style="margin-top:12px"><table><tr><th>Name</th><th>Role</th><th>Languages</th><th>Clients</th><th>Status</th><th></th></tr>${O.staff.map(s=>`<tr><td><b>${esc(s.name)}</b><br><span class="muted small">${esc(s.email)}</span></td><td>${s.role==='admin'?'Admin':'Preparer'}</td><td>${esc(s.langs.join(', '))}</td><td>${O.clients.filter(c=>c.assigned_staff===s.user_id&&c.stage<3).length}</td><td>${s.active?pill('ok','Active'):pill('gray','Paused')}</td><td>${s.user_id!==ME.staff.user_id?`<button class="btn ghost sm" data-act="toggleStaff" data-id="${s.user_id}" data-on="${s.active?0:1}">${s.active?'Pause':'Restore'}</button>`:''}</td></tr>`).join('')}</table></div>
+    <div class="tw" style="margin-top:12px"><table><tr><th>Name</th><th>Role</th><th>Languages</th><th>Clients</th><th>Status</th><th></th></tr>${O.staff.map(s=>`<tr><td><b>${esc(s.name)}</b><br><span class="muted small">${esc(s.email)}</span></td><td>${s.role==='admin'?'Admin':'Preparer'}</td><td>${esc(s.langs.join(', '))}</td><td>${O.clients.filter(c=>c.assigned_staff===s.user_id&&c.stage<3).length}</td><td>${s.active?pill('ok','Active'):pill('gray','Paused')}</td><td>${s.user_id!==ME.staff.user_id?`<button class="btn ghost sm" data-act="toggleStaff" data-id="${s.user_id}" data-on="${s.active?0:1}">${s.active?'Pause':'Restore'}</button> <button class="btn ghost sm" data-act="resetMfa" data-id="${s.user_id}" title="Use if they lost their phone">Reset 2-step</button>`:''}</td></tr>`).join('')}</table></div>
     ${O.invites.length?`<div class="sec" style="margin-top:18px">Invited, not signed in yet</div>${O.invites.map(i=>`<div class="spread" style="padding:8px 0;border-bottom:1px solid var(--line)"><span><b>${esc(i.name)}</b> · ${esc(i.email)} · ${i.role==='admin'?'Admin':'Preparer'}</span><button class="btn ghost sm" data-act="rmInvite" data-id="${i.id}">Remove</button></div>`).join('')}`:''}
     <p class="small muted" style="margin-top:14px">Invited staff sign in at <b>${esc(location.origin+location.pathname+'?o='+SLUG+'&s=signin')}</b> with the email you entered.</p></div>`;
   case 'settings':{const st=OFFICE.settings||{};const pr=st.prices||['$149','$199','$299'];
@@ -887,19 +906,25 @@ function officeTab(admin){const cl=O.clients;
     <label class="f">Office name<input class="i" id="osName" value="${esc(OFFICE.name)}"></label><label class="f">Phone<input class="i" id="osPhone" value="${esc(OFFICE.phone||'')}"></label>
     <label class="f">City<input class="i" id="osCity" value="${esc(OFFICE.city||'')}"></label><label class="f">Hours<input class="i" id="osHours" value="${esc(OFFICE.hours||'')}"></label>
     ${L.en.plans.map((p,i)=>`<label class="f">${esc(p)} price<input class="i" id="osP${i}" value="${esc(pr[i]||'')}"></label>`).join('')}</div>
+    <div class="sec" style="margin-top:20px">Client consents</div>
+    <p class="small muted" style="margin:4px 0 10px">Every client accepts your terms and privacy notice at sign-up. Text messages are opt-in.</p>
+    <label class="row small" style="gap:10px;align-items:flex-start"><input type="checkbox" id="osC7" ${st.consent7216?'checked':''} style="width:20px;height:20px;flex:none;accent-color:var(--green)"> <span><b>Offer the optional IRS Section 7216 consent after sign-up.</b> Turn this on only if you want to use client tax information for something besides preparing their return, such as offering other services. Clients can say no, and your tax prep can't depend on it.</span></label>
+    <div class="grid2" style="margin-top:10px"><label class="f">What you'll use it for (Spanish)<textarea class="i" id="osC7es" rows="3">${esc(st.use7216_purpose_es||'')}</textarea></label><label class="f">What you'll use it for (English)<textarea class="i" id="osC7en" rows="3">${esc(st.use7216_purpose_en||'')}</textarea></label></div>
     <button class="btn" style="margin-top:14px" data-act="osSave">Save</button></div>`;}
   }return '';}
 const apPillEn=s=>pill({requested:'amber',confirmed:'ok',declined:'red',cancelled:'gray',done:'blue'}[s]||'gray',L.en.st[s]||s);
 const apActions=a=>a.status==='requested'?`<button class="btn sm" data-act="apSet" data-id="${a.id}" data-s="confirmed">Confirm</button> <button class="btn ghost sm" data-act="apSet" data-id="${a.id}" data-s="declined">Decline</button>`:a.status==='confirmed'?`<button class="btn ghost sm" data-act="apSet" data-id="${a.id}" data-s="done">Mark done</button>`:'';
 function clientFile(c){if(!c){UI.cid=null;return officeTab(ME.staff.role==='admin');}const admin=ME.staff.role==='admin';const tabs=[['overview','Overview'],['docs','Documents'],['messages','Messages'],['appts','Appointments'],['log','Activity']];
-  const f=CF&&CF.cid===c.id?CF:{docs:[],msgs:[],log:[]};const miss=missingKinds(c,f.docs);const it=c.intake||{};let body='';
+  const f=CF&&CF.cid===c.id?CF:{docs:[],msgs:[],log:[],cons:[]};const miss=missingKinds(c,f.docs);const it=c.intake||{};let body='';
   if(UI.ctab==='overview')body=`<div class="grid2"><div class="card" style="margin:0"><div class="sec">Client</div><table>
     <tr><td class="muted">Name</td><td>${esc(c.name)}</td></tr><tr><td class="muted">Email</td><td>${esc(c.email)}</td></tr><tr><td class="muted">Phone</td><td>${esc(c.phone||'—')}</td></tr>
     <tr><td class="muted">Language</td><td>${c.lang==='es'?'Español':'English'}</td></tr><tr><td class="muted">Tax year</td><td>${c.tax_year}</td></tr>
     <tr><td class="muted">Needs help with</td><td>${esc((it.help||[]).map(i=>L.en.help[i]?.replace('{y}',c.tax_year)).filter(Boolean).join(', ')||'—')}</td></tr>
     <tr><td class="muted">Income</td><td>${esc((it.inc||[]).map(i=>L.en.inc[i]).filter(Boolean).join(', ')||'—')}</td></tr>
     <tr><td class="muted">Prefers</td><td>${esc(({online:'Meet online',person:'In office',upload:'Just upload'})[it.mode]||'—')}</td></tr>
-    <tr><td class="muted">Text consent</td><td>${it.consent?'Yes, '+esc(fmtD(it.consent.at)):'Not recorded'}</td></tr>
+    ${(()=>{if(!(CF&&CF.cid===c.id))return `<tr><td class="muted">Consents</td><td class="muted">Loading…</td></tr>`;const tr=lastCons(f.cons,'terms'),sm=lastCons(f.cons,'sms'),u7=lastCons(f.cons,'use7216');return `<tr><td class="muted">Terms & privacy</td><td>${tr&&tr.granted?'Accepted '+esc(fmtD(tr.created_at)):'Not recorded'}</td></tr>
+    <tr><td class="muted">Text messages</td><td>${sm&&sm.granted?'Opted in '+esc(fmtD(sm.created_at)):'Not opted in'}</td></tr>
+    <tr><td class="muted">7216 use consent</td><td>${use7216Ok(u7)?pill('ok','Signed')+' '+esc(fmtD(u7.created_at))+', expires '+esc(fmtD(u7.expires_at)):u7&&!u7.granted?pill('gray','Declined or withdrawn'):pill('gray','None')}<br><span class="small muted">Without it, use this client's info only to prepare their return.</span></td></tr>`;})()}
     <tr><td class="muted">Portal login</td><td>${c.user_id?pill('ok','Linked'):pill('amber','Not signed in yet')}</td></tr></table></div>
     <div class="card" style="margin:0"><div class="sec">Return status</div>${tracker(c.stage)}<div class="row" style="margin-top:14px">${STAGES_EN.map((s,i)=>`<button class="btn ${c.stage===i?'':'ghost'} sm" data-act="setStage" data-s="${i}" ${c.stage===i?'disabled':''}>${s}</button>`).join('')}</div>
     <p class="small muted" style="margin:12px 0 0">${c.submitted_at?'Client sent everything on '+esc(fmtD(c.submitted_at))+'.':miss.length?miss.length+' required document type(s) missing.':'All required documents uploaded.'}</p>
@@ -912,17 +937,190 @@ function clientFile(c){if(!c){UI.cid=null;return officeTab(ME.staff.role==='admi
   return `<div class="top"><div><a href="#" data-act="closeClient" class="small">← Back</a><h1 class="cName" style="margin-top:4px">${esc(c.name)}</h1><div class="muted small">${stagePill(c.stage)} · ${esc(staffName(c.assigned_staff))}</div></div><div class="who"><button class="btn ghost sm" data-act="signout">Sign out</button></div></div>
   <div class="tabs">${tabs.map(([k,l])=>`<button class="tab ${UI.ctab===k?'on':''}" data-act="ctab" data-t="${k}">${l}${k==='messages'&&O.unread[c.id]?` <span class="pill amber">${O.unread[c.id]}</span>`:''}</button>`).join('')}</div>${body}`;}
 function logText(x){const d=x.detail||{};const who=x.actor?(O.staff.find(s=>s.user_id===x.actor)?.name||'Client'):'System';
-  return ({doc_uploaded:`${who} uploaded ${L.en.chk[d.kind]||d.kind}: ${d.file||''}`,message:`${who} sent a message`,stage:`${who} moved the return to ${STAGES_EN[d.to]}`,assigned:`${who} assigned ${staffName(d.to)}`,client_created:`Client file created`,submitted:`Client sent everything to the preparer`}[x.action])||(x.action.startsWith('appt_')?`Appointment ${x.action.slice(5)} for ${fmtDT(d.at)}`:x.action);}
+  return ({doc_uploaded:`${who} uploaded ${L.en.chk[d.kind]||d.kind}: ${d.file||''}`,message:`${who} sent a message`,stage:`${who} moved the return to ${STAGES_EN[d.to]}`,assigned:`${who} assigned ${staffName(d.to)}`,client_created:`Client file created`,consent:`${who} ${d.granted?'gave':'declined or withdrew'} ${({terms:'terms & privacy',sms:'text-message',use7216:'Section 7216'})[d.kind]||d.kind} consent`,mfa_reset:`${who} reset two-step sign-in for ${staffName(d.user)}`,submitted:`Client sent everything to the preparer`}[x.action])||(x.action.startsWith('appt_')?`Appointment ${x.action.slice(5)} for ${fmtDT(d.at)}`:x.action);}
+
+
+/* ================== COMPLIANCE ================== */
+const LEGAL_V='2026-12-01';
+const E=(es,en)=>UI.lang==='es'?es:en;
+const legalDate=()=>new Date(LEGAL_V+'T12:00:00').toLocaleDateString(loc(),{dateStyle:'long'});
+const lastCons=(list,kind)=>(list||[]).filter(x=>x.kind===kind).sort((a,b)=>b.created_at.localeCompare(a.created_at))[0]||null;
+const use7216Ok=r=>!!(r&&r.granted&&(!r.expires_at||new Date(r.expires_at)>Date.now()));
+function contactLine(){return `${esc(OFFICE.name)}${OFFICE.city?', '+esc(OFFICE.city):''}${OFFICE.phone?' · <a href="tel:'+esc(OFFICE.phone.replace(/\D/g,''))+'">'+esc(OFFICE.phone)+'</a>':''}`;}
+function privacyBody(){const n=esc(OFFICE.name);return E(`
+<h1>Aviso de privacidad</h1>
+<p>${n} prepara su declaración de impuestos. Este aviso explica qué información personal recopilamos en este portal, cómo la usamos y cómo la protegemos.</p>
+<h2>Qué información recopilamos</h2><ul>
+<li>Su nombre, correo, teléfono e idioma preferido.</li>
+<li>Lo que usted sube: identificación, tarjetas de Seguro Social o ITIN, formularios W-2 y 1099, declaraciones anteriores y datos bancarios para su reembolso.</li>
+<li>Sus respuestas al registrarse, sus mensajes y sus citas.</li>
+<li>Datos técnicos básicos, como la fecha y hora de acceso y el tipo de navegador.</li></ul>
+<h2>Cómo la usamos</h2>
+<p>Para preparar y presentar su declaración, comunicarnos con usted, programar citas y cumplir con la ley. No vendemos su información. Solo la usaremos para otros fines si usted firma un consentimiento por escrito, como exige la sección 7216 del Código de Impuestos Internos.</p>
+<h2>Con quién la compartimos</h2><ul>
+<li>El IRS y las agencias estatales de impuestos, cuando presentamos su declaración.</li>
+<li>Proveedores que nos ayudan a dar el servicio, bajo contrato de confidencialidad: Starling AI LLC (el software de este portal), Supabase (almacenamiento seguro en Estados Unidos) y nuestro servicio de correo (para enviarle códigos de acceso).</li>
+<li>Cuando la ley nos obligue, por ejemplo por una orden judicial.</li></ul>
+<p>No compartimos su información con otras empresas para que le ofrezcan sus productos.</p>
+<h2>Cómo la protegemos</h2>
+<p>Su información viaja y se guarda cifrada en servidores de Estados Unidos. Solo el personal asignado a su caso puede verla, y el personal entra con verificación en dos pasos. Registramos quién sube archivos y quién hace cambios. Seguimos las reglas federales de protección de datos para preparadores de impuestos.</p>
+<h2>Cuánto tiempo la guardamos</h2>
+<p>Mientras usted sea nuestro cliente y por el tiempo que la ley exige guardar registros de impuestos. Después la eliminamos de forma segura.</p>
+<h2>Sus opciones</h2><ul>
+<li>Ver y corregir sus datos en la sección Perfil.</li>
+<li>Retirar en cualquier momento, desde Perfil, un consentimiento que haya firmado.</li>
+<li>Dejar de recibir mensajes de texto respondiendo STOP.</li>
+<li>Pedir una copia de su información, o que eliminemos lo que no estemos obligados a guardar, comunicándose con nosotros.</li></ul>
+<h2>Si hay un problema de seguridad</h2>
+<p>Si su información se ve comprometida, le avisaremos como exige la ley de Texas.</p>
+<h2>Contacto</h2>
+<p>${contactLine()}</p>
+<p>Si cree que su información de impuestos se usó o divulgó de forma indebida, puede comunicarse con el Inspector General del Tesoro para la Administración Tributaria (TIGTA) al 1-800-366-4484.</p>`,`
+<h1>Privacy notice</h1>
+<p>${n} prepares your tax return. This notice explains what personal information we collect in this portal, how we use it and how we protect it.</p>
+<h2>What we collect</h2><ul>
+<li>Your name, email, phone and preferred language.</li>
+<li>What you upload: ID, Social Security or ITIN cards, W-2 and 1099 forms, prior returns and bank details for your refund.</li>
+<li>Your sign-up answers, messages and appointments.</li>
+<li>Basic technical data, such as when you signed in and your browser type.</li></ul>
+<h2>How we use it</h2>
+<p>To prepare and file your return, communicate with you, schedule appointments and comply with the law. We do not sell your information. We will use it for other purposes only if you sign a written consent, as Internal Revenue Code Section 7216 requires.</p>
+<h2>Who we share it with</h2><ul>
+<li>The IRS and state tax agencies, when we file your return.</li>
+<li>Providers that help us run the service, under confidentiality contracts: Starling AI LLC (the software behind this portal), Supabase (secure storage in the United States) and our email service (to send your sign-in codes).</li>
+<li>When the law requires it, such as a court order.</li></ul>
+<p>We do not share your information with other companies so they can market to you.</p>
+<h2>How we protect it</h2>
+<p>Your information is encrypted in transit and in storage on servers in the United States. Only staff assigned to your file can see it, and staff sign in with two-step verification. We log who uploads files and who makes changes. We follow the federal data protection rules for tax preparers.</p>
+<h2>How long we keep it</h2>
+<p>While you are our client and for as long as the law requires tax records to be kept. After that we delete it securely.</p>
+<h2>Your choices</h2><ul>
+<li>See and correct your details in Profile.</li>
+<li>Withdraw any consent you signed, at any time, from Profile.</li>
+<li>Stop text messages by replying STOP.</li>
+<li>Ask for a copy of your information, or for us to delete what we are not required to keep, by contacting us.</li></ul>
+<h2>If there is a security problem</h2>
+<p>If your information is compromised, we will notify you as Texas law requires.</p>
+<h2>Contact</h2>
+<p>${contactLine()}</p>
+<p>If you believe your tax information was used or disclosed improperly, you can contact the Treasury Inspector General for Tax Administration (TIGTA) at 1-800-366-4484.</p>`);}
+function termsBody(){const n=esc(OFFICE.name);return E(`
+<h1>Términos de uso</h1>
+<p>Al crear una cuenta o usar este portal, usted acepta estos términos.</p>
+<h2>Quién hace qué</h2>
+<p>${n} prepara su declaración y es responsable de la asesoría fiscal que le da. El portal es software de Starling AI LLC, que ${n} usa para recibir sus documentos y mensajes. Starling AI no prepara declaraciones ni da asesoría fiscal, legal ni financiera.</p>
+<h2>Su cuenta</h2><ul>
+<li>Use su propio correo electrónico. Cada vez que entre, le enviaremos un código.</li>
+<li>Mantenga seguro su correo. Avísenos de inmediato si cree que alguien más entró a su cuenta.</li></ul>
+<h2>Lo que usted sube</h2><ul>
+<li>La información debe ser verdadera y completa, y debe ser suya o de personas que le dieron permiso, como su cónyuge o dependientes.</li>
+<li>Se aceptan imágenes y PDF de hasta 15 MB.</li>
+<li>No suba nada ilegal, dañino ni que no tenga que ver con sus impuestos.</li></ul>
+<h2>Citas, mensajes y precios</h2><ul>
+<li>Las citas son solicitudes hasta que la oficina las confirme.</li>
+<li>Los precios publicados son una referencia. La oficina le confirmará el precio final antes de presentar su declaración.</li>
+<li>Para asuntos urgentes, llame a la oficina en vez de enviar un mensaje.</li></ul>
+<h2>Disponibilidad</h2>
+<p>Hacemos lo posible para que el portal funcione siempre, pero puede haber interrupciones. Guarde sus propias copias de documentos importantes.</p>
+<h2>Responsabilidad</h2>
+<p>El portal se ofrece "tal cual". En la medida que lo permita la ley, Starling AI LLC no es responsable por daños indirectos ni por el contenido de su declaración. Nada de esto limita derechos que la ley no permite renunciar.</p>
+<h2>Cambios</h2>
+<p>Podemos actualizar estos términos. Si el cambio es importante, se lo avisaremos en el portal.</p>
+<h2>Ley aplicable</h2>
+<p>Estos términos se rigen por las leyes del estado de Texas.</p>
+<h2>Contacto</h2>
+<p>${contactLine()}</p>`,`
+<h1>Terms of use</h1>
+<p>By creating an account or using this portal, you agree to these terms.</p>
+<h2>Who does what</h2>
+<p>${n} prepares your return and is responsible for the tax advice it gives you. The portal is software from Starling AI LLC, which ${n} uses to receive your documents and messages. Starling AI does not prepare returns or give tax, legal or financial advice.</p>
+<h2>Your account</h2><ul>
+<li>Use your own email address. We send you a code each time you sign in.</li>
+<li>Keep your email secure. Tell us right away if you think someone else got into your account.</li></ul>
+<h2>What you upload</h2><ul>
+<li>Information must be true and complete, and must be yours or belong to people who gave you permission, such as your spouse or dependents.</li>
+<li>Images and PDFs up to 15 MB are accepted.</li>
+<li>Don't upload anything illegal, harmful or unrelated to your taxes.</li></ul>
+<h2>Appointments, messages and prices</h2><ul>
+<li>Appointments are requests until the office confirms them.</li>
+<li>Posted prices are a guide. The office will confirm your final price before filing your return.</li>
+<li>For urgent matters, call the office instead of sending a message.</li></ul>
+<h2>Availability</h2>
+<p>We work to keep the portal running, but there may be interruptions. Keep your own copies of important documents.</p>
+<h2>Liability</h2>
+<p>The portal is provided "as is." To the extent the law allows, Starling AI LLC is not liable for indirect damages or for the content of your return. Nothing here limits rights that the law does not allow you to waive.</p>
+<h2>Changes</h2>
+<p>We may update these terms. If a change is important, we will tell you in the portal.</p>
+<h2>Governing law</h2>
+<p>These terms are governed by the laws of the State of Texas.</p>
+<h2>Contact</h2>
+<p>${contactLine()}</p>`);}
+function legalPage(){const back=`<a href="#" data-act="legalBack" class="small noprint">← ${E('Volver','Back')}</a>`;
+  return `<div class="pub">${pubHead()}<article class="legal">${back}${UI.legal==='terms'?termsBody():privacyBody()}<p class="small muted" style="margin-top:28px">${E('Vigente desde','Effective')} ${esc(legalDate())}</p>${back}</article></div>`;}
+/* IRC 7216 consent to USE tax return information (Rev. Proc. 2013-14, sec. 5.04) */
+const U7_EN=['Federal law requires this consent form be provided to you. Unless authorized by law, we cannot use your tax return information for purposes other than the preparation and filing of your tax return without your consent.',
+'You are not required to complete this form to engage our tax return preparation services. If we obtain your signature on this form by conditioning our tax return preparation services on your consent, your consent will not be valid. Your consent is valid for the amount of time that you specify. If you do not specify the duration of your consent, your consent is valid for one year from the date of signature.',
+'If you believe your tax return information has been disclosed or used improperly in a manner unauthorized by law or without your permission, you may contact the Treasury Inspector General for Tax Administration (TIGTA) by telephone at 1-800-366-4484, or by email at complaints@tigta.treas.gov.'];
+const U7_ES=['La ley federal exige que se le entregue este formulario de consentimiento. Salvo que la ley lo autorice, no podemos usar la información de su declaración de impuestos para fines distintos a la preparación y presentación de su declaración sin su consentimiento.',
+'Usted no está obligado a completar este formulario para contratar nuestros servicios de preparación de impuestos. Si obtenemos su firma en este formulario condicionando nuestros servicios de preparación de impuestos a su consentimiento, su consentimiento no será válido. Su consentimiento es válido por el tiempo que usted especifique. Si no especifica la duración de su consentimiento, su consentimiento es válido por un año a partir de la fecha de la firma.',
+'Si cree que la información de su declaración ha sido divulgada o usada indebidamente de una manera no autorizada por la ley o sin su permiso, puede comunicarse con el Inspector General del Tesoro para la Administración Tributaria (TIGTA) por teléfono al 1-800-366-4484, o por correo electrónico a complaints@tigta.treas.gov.'];
+function c7Parts(lang){const es=lang==='es',st=OFFICE.settings||{};
+  const purpose=(es?st.use7216_purpose_es:st.use7216_purpose_en)||(es?'Avisarle de otros servicios que ofrecemos.':'Telling you about other services we offer.');
+  return {title:es?'Consentimiento para el uso de la información de su declaración de impuestos':'Consent to Use of Tax Return Information',
+    rows:es?[['Contribuyente',C.c.name],['Preparador',OFFICE.name],['Uso que autoriza',purpose],['Información que se usará','Su nombre, datos de contacto, estado civil para efectos de la declaración, tipos de ingresos y el monto de su reembolso o saldo a pagar.'],['Duración','Un año a partir de la fecha de su firma. Puede retirarlo antes en cualquier momento desde Perfil o comunicándose con nosotros.']]
+      :[['Taxpayer',C.c.name],['Preparer',OFFICE.name],['Use you authorize',purpose],['Information that will be used','Your name, contact details, filing status, types of income and the amount of your refund or balance due.'],['Duration','One year from the date you sign. You can withdraw it sooner at any time from Profile or by contacting us.']],
+    paras:es?U7_ES:U7_EN,en:es?U7_EN:null};}
+function c7Text(p,signer,date){return [p.title,...p.rows.map(r=>r[0]+': '+r[1]),'',...p.paras,...(p.en?['','Official English text:',...p.en]:[]),'','Signed (typed name): '+signer,'Date: '+date].join('\n');}
+function c7216Page(){const p=c7Parts(UI.lang);const today=new Date().toLocaleDateString(loc(),{dateStyle:'long'});
+  return `<div class="pub"><article class="legal">
+  <h1>${esc(p.title)}</h1>
+  <table class="c7t">${p.rows.map(([k,v])=>`<tr><th>${esc(k)}</th><td>${esc(v)}</td></tr>`).join('')}</table>
+  ${p.paras.map(x=>`<p>${esc(x)}</p>`).join('')}
+  ${p.en?`<p style="margin-top:20px"><b>Official English text</b></p>${p.en.map(x=>`<p>${esc(x)}</p>`).join('')}`:''}
+  <label class="f" style="max-width:440px;margin-top:20px">${E('Para firmar, escriba su nombre completo','To sign, type your full name')}<input class="i" id="c7Name" autocomplete="off" autocapitalize="words" data-enter="c7Sign"></label>
+  <p>${E('Fecha','Date')}: ${esc(today)}</p>
+  <div class="row noprint" style="margin-top:14px;gap:10px;flex-wrap:wrap"><button class="pbtn" data-act="c7Sign" ${UI.busy?'disabled':''}>${E('Firmar y dar mi consentimiento','Sign and give consent')}</button><button class="pbtn ghost" data-act="c7Skip">${E('No, gracias','No, thanks')}</button><button class="lnk" data-act="lang">🌐 ${t('other')}</button><button class="lnk" data-act="print">🖨 ${E('Imprimir','Print')}</button></div>
+  </article></div>`;}
+function consentCard(){const L2=C.cons||[];const tr=lastCons(L2,'terms'),sm=lastCons(L2,'sms'),u7=lastCons(L2,'use7216');const on7=!!(OFFICE.settings||{}).consent7216;
+  const d=x=>esc(fmtD(x));
+  return `<div class="card" style="max-width:640px"><h2>${E('Privacidad y consentimientos','Privacy and consents')}</h2>
+  <div class="consRow"><span>${E('Términos de uso y aviso de privacidad','Terms of use and privacy notice')}<br><span class="small muted">${tr&&tr.granted?E('Aceptados el ','Accepted ')+d(tr.created_at):E('No registrado','Not recorded')}</span></span><span class="small"><a href="#" data-act="legal" data-k="terms">${E('Términos','Terms')}</a> · <a href="#" data-act="legal" data-k="privacy">${E('Privacidad','Privacy')}</a></span></div>
+  <div class="consRow"><span>${E('Mensajes de texto','Text messages')}<br><span class="small muted">${sm&&sm.granted?E('Activados','On'):E('Desactivados','Off')}</span></span><button class="btn ghost sm" data-act="smsToggle" data-on="${sm&&sm.granted?0:1}">${sm&&sm.granted?E('Desactivar','Turn off'):E('Activar','Turn on')}</button></div>
+  ${on7||u7?`<div class="consRow"><span>${E('Uso de su información de impuestos (Sección 7216)','Use of your tax information (Section 7216)')}<br><span class="small muted">${use7216Ok(u7)?E('Firmado el ','Signed ')+d(u7.created_at)+E(' · vence ',' · expires ')+d(u7.expires_at):E('No ha dado su consentimiento','No consent given')}</span></span>${use7216Ok(u7)?`<button class="btn ghost sm" data-act="c7Revoke">${E('Retirar','Withdraw')}</button>`:on7?`<button class="btn ghost sm" data-act="c7Open">${E('Ver formulario','View form')}</button>`:''}</div>`:''}
+  </div>`;}
+async function recordConsent(kind,granted,extra={}){return sb.rpc('record_consent',Object.assign({p_slug:SLUG,p_kind:kind,p_granted:granted,p_version:LEGAL_V,p_lang:UI.lang==='en'?'en':'es',p_ua:navigator.userAgent.slice(0,400)},extra));}
+/* staff two-step sign-in (TOTP) */
+async function mfaOk(){
+  const {data:aal}=await sb.auth.mfa.getAuthenticatorAssuranceLevel();
+  if(aal&&aal.currentLevel==='aal2')return true;
+  const {data:f}=await sb.auth.mfa.listFactors();const all=(f&&f.all)||[];
+  const ver=all.find(x=>x.factor_type==='totp'&&x.status==='verified');
+  if(ver){UI.mfa={mode:'verify',factorId:ver.id};UI.screen='mfa';return false;}
+  for(const x of all.filter(x=>x.factor_type==='totp'&&x.status!=='verified'))await sb.auth.mfa.unenroll({factorId:x.id});
+  const {data:en,error}=await sb.auth.mfa.enroll({factorType:'totp',friendlyName:'Authenticator '+Date.now()});
+  if(error){UI.mfa={mode:'error',msg:error.message};UI.screen='mfa';return false;}
+  UI.mfa={mode:'enroll',factorId:en.id,qr:en.totp.qr_code,secret:en.totp.secret};UI.screen='mfa';return false;}
+function mfaPage(){const m=UI.mfa||{};let body='';
+  if(m.mode==='enroll'){let svg=m.qr||'';if(svg.startsWith('data:')){svg=svg.slice(svg.indexOf(',')+1);if(svg.indexOf('<svg')<0){try{svg=decodeURIComponent(svg);}catch(e){}}}const k=svg.indexOf('<svg');svg=k>=0?svg.slice(k):'';
+    body=`<h2 style="margin:14px 0 6px">Set up two-step sign-in</h2><p class="muted small">Anyone who can see client tax information must use multi-factor authentication (FTC Safeguards Rule). It takes about a minute.</p>
+    <ol class="small mfaSteps"><li>Install an authenticator app, such as Google Authenticator, Microsoft Authenticator or 1Password.</li><li>In the app, add an account and scan this code.</li></ol>
+    <div class="qr">${svg}</div>
+    <p class="small muted">Can't scan it? Enter this key in the app: <code class="key" id="mfaKey">${esc(m.secret||'')}</code></p>
+    <ol class="small mfaSteps" start="3"><li>Type the 6-digit code the app shows.</li></ol>`;}
+  else if(m.mode==='verify')body=`<h2 style="margin:14px 0 6px">Two-step sign-in</h2><p class="muted small">Enter the 6-digit code from your authenticator app.</p>`;
+  else body=`<h2 style="margin:14px 0 6px">Two-step sign-in</h2><p class="muted small">Two-step sign-in couldn't start${m.msg?' ('+esc(m.msg)+')':''}. Refresh the page or contact support.</p>`;
+  const input=m.mode==='enroll'||m.mode==='verify'?`<input class="i code" id="mfaCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="••••••" data-enter="mfaVerify"><button class="pbtn wide" style="margin-top:14px" data-act="mfaVerify" ${UI.busy?'disabled':''}>${m.mode==='enroll'?'Turn on two-step sign-in':'Verify'}</button>`:'';
+  return `<div class="auth"><div class="authBox" style="text-align:center">${logo()}${body}${input}<p class="small muted" style="margin-top:14px">${m.mode==='verify'?'Lost your phone? Ask your office admin to reset two-step sign-in. ':''}<a href="#" data-act="signout">Sign out</a></p></div></div>`;}
 
 /* ================== RENDER ================== */
 function render(){const a=$('#app');let h='';
   switch(UI.screen){case 'loading':h=`<div class="auth"><div class="authBox" style="text-align:center">${OFFICE?logo():''}<p class="muted" style="margin-top:14px">${UI.lang==='es'?'Cargando…':'Loading…'}</p></div></div>`;break;
-  case 'home':h=home();break;case 'signin':h=signinPage();break;case 'wz':h=wizard();break;case 'portal':h=portal();break;case 'office':h=office();break;case 'noaccess':h=noAccess();break;}
+  case 'home':h=home();break;case 'signin':h=signinPage();break;case 'wz':h=wizard();break;case 'portal':h=portal();break;case 'office':h=office();break;case 'noaccess':h=noAccess();break;case 'legal':h=legalPage();break;case 'c7216':h=c7216Page();break;case 'mfa':h=mfaPage();break;}
   const keep=document.activeElement&&document.activeElement.id;a.innerHTML=h;const th=$('#thread');if(th)th.scrollTop=th.scrollHeight;if(keep==='cq'){const e=$('#cq');if(e){e.focus();e.setSelectionRange(e.value.length,e.value.length);}}}
 
 /* ================== EVENTS ================== */
 const ACT={
-  home:()=>{UI.screen=SESSION?(ME.staff?'office':C?'portal':'noaccess'):'home';if(!SESSION)UI.screen='home';render();scrollTo(0,0);},
+  home:()=>{UI.screen=SESSION?(ME.staff?(O?'office':'mfa'):C?'portal':'noaccess'):'home';if(!SESSION)UI.screen='home';render();scrollTo(0,0);},
   lang:()=>{captureWz();setLang(UI.lang==='es'?'en':'es');},
   goSignin:()=>{if(SESSION)return afterAuth();UI.screen='signin';UI.si={step:'email',email:''};render();setTimeout(()=>$('#siEmail')?.focus(),50);},
   startWz:()=>{UI.wz=newWz();UI.screen='wz';render();scrollTo(0,0);},
@@ -973,9 +1171,30 @@ const ACT={
     if(error)return toast('Could not invite: '+error.message);modal('');await loadOffice();render();toast('Invite saved. They can sign in now with that email.');},
   rmInvite:async(el)=>{await sb.from('staff_invites').delete().eq('id',el.dataset.id);await loadOffice();render();},
   toggleStaff:async(el)=>{const {error}=await sb.from('staff').update({active:el.dataset.on==='1'}).eq('user_id',el.dataset.id);if(error)return toast('Could not update');await loadOffice();render();},
-  osSave:async()=>{const st=Object.assign({},OFFICE.settings||{},{prices:[0,1,2].map(i=>$('#osP'+i).value.trim())});
+  osSave:async()=>{const st=Object.assign({},OFFICE.settings||{},{prices:[0,1,2].map(i=>$('#osP'+i).value.trim()),consent7216:!!$('#osC7')?.checked,use7216_purpose_es:($('#osC7es')?.value||'').trim(),use7216_purpose_en:($('#osC7en')?.value||'').trim()});
     const {error}=await sb.from('offices').update({name:$('#osName').value.trim(),phone:$('#osPhone').value.trim(),city:$('#osCity').value.trim(),hours:$('#osHours').value.trim(),settings:st}).eq('id',ME.staff.office_id);
     if(error)return toast('Could not save: '+error.message);OFFICE=await loadOfficePublic(SLUG);render();toast('Saved');},
+
+  legal:(el)=>{captureWz();if(UI.screen!=='legal')UI.legalFrom=UI.screen;UI.legal=el.dataset.k;UI.screen='legal';render();scrollTo(0,0);},
+  legalBack:()=>{if(UI.legalFrom){UI.screen=UI.legalFrom;render();}else if(SESSION)afterAuth();else{UI.screen='home';render();}scrollTo(0,0);},
+  print:()=>window.print(),
+  c7Open:()=>{UI.c7from=UI.screen;UI.screen='c7216';render();scrollTo(0,0);},
+  c7Sign:async()=>{const nm=($('#c7Name')?.value||'').trim().replace(/\s+/g,' ');const want=C.c.name.trim().replace(/\s+/g,' ');
+    if(!nm)return toast(E('Escriba su nombre completo para firmar.','Type your full name to sign.'));
+    if(nm.toLowerCase()!==want.toLowerCase())return toast(E('Escriba su nombre tal como aparece en su cuenta: ','Type your name exactly as it appears on your account: ')+want);
+    UI.busy=true;render();const p=c7Parts(UI.lang);const date=new Date().toLocaleDateString(loc(),{dateStyle:'long'});
+    const {error}=await recordConsent('use7216',true,{p_signer:nm,p_body:c7Text(p,nm,date)});UI.busy=false;
+    if(error){render();return toast(t('err')+' ('+error.message+')');}
+    await loadClient();UI.screen=UI.c7from||'portal';render();scrollTo(0,0);toast(E('Gracias. Su consentimiento quedó firmado.','Thank you. Your consent is signed.'));},
+  c7Skip:async()=>{await recordConsent('use7216',false);await loadClient();UI.screen=UI.c7from||'portal';render();scrollTo(0,0);},
+  c7Revoke:async()=>{if(!window.confirm(E('¿Retirar su consentimiento para usar su información de impuestos?','Withdraw your consent to use your tax information?')))return;const {error}=await recordConsent('use7216',false);if(error)return toast(t('err'));await loadClient();render();toast(E('Consentimiento retirado.','Consent withdrawn.'));},
+  smsToggle:async(el)=>{const {error}=await recordConsent('sms',el.dataset.on==='1');if(error)return toast(t('err'));await loadClient();render();toast('✓');},
+  mfaVerify:async()=>{const code=($('#mfaCode')?.value||'').replace(/\D/g,'');if(code.length!==6)return toast('Enter the 6-digit code from your app.');UI.busy=true;render();
+    let error=null;for(let i=0;i<4;i++){({error}=await sb.auth.mfa.challengeAndVerify({factorId:UI.mfa.factorId,code}));if(!error||!/IP address/i.test(error.message))break;}UI.busy=false;
+    if(error){render();setTimeout(()=>$('#mfaCode')?.focus(),50);return toast('That code didn’t work. Try the newest code and check your phone’s clock.');}
+    const was=UI.mfa.mode;const {data:{session}}=await sb.auth.getSession();SESSION=session;UI.mfa=null;UI.screen='office';await loadOffice();render();toast(was==='enroll'?'Two-step sign-in is on':'Signed in');},
+  resetMfa:async(el)=>{const s=O.staff.find(x=>x.user_id===el.dataset.id);if(!window.confirm(`Reset two-step sign-in for ${s?.name||'this person'}? They'll set it up again next time they sign in.`))return;
+    const {error}=await sb.rpc('admin_reset_mfa',{p_user:el.dataset.id});if(error)return toast('Could not reset: '+error.message);toast('Two-step sign-in reset');},
   closeModal:()=>modal(''),closeModalBg:(el,ev)=>{if(ev.target===el)modal('');}
 };
 function confirmBox(){return window.confirm(UI.lang==='es'&&UI.screen==='portal'?'¿Quitar este archivo?':'Remove this file?');}
