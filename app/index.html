@@ -618,7 +618,7 @@ const L={en:{
  err:'Algo salió mal. Intente de nuevo.',welcome:'¡Bienvenido! Su portal seguro está listo.'
 }};
 const UI={lang:(()=>{try{const s=localStorage.getItem('utp_lang');if(s)return s;}catch(e){}return (navigator.language||'').toLowerCase().startsWith('es')?'es':'en';})(),
- screen:'loading',tab:'overview',otab:'dash',cid:null,ctab:'overview',q:'',stageF:'all',si:{step:'email',email:''},wz:null,ap:{day:null,slot:null},busy:false,lastSend:0};
+ screen:'loading',tab:'overview',otab:'dash',cid:null,ctab:'overview',q:'',stageF:'all',si:{step:'pw',email:''},wz:null,ap:{day:null,slot:null},busy:false,lastSend:0};
 const t=(k,v={})=>{let s=(L[UI.lang]||L.en)[k];if(s==null)s=L.en[k];if(typeof s==='string')for(const x in v)s=s.split('{'+x+'}').join(v[x]);return s;};
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -678,7 +678,7 @@ async function afterAuth(){
   if(mine){UI.screen='portal';await loadClient();return render();}
   UI.screen='noaccess';render();
 }
-async function signOut(){if(channel){sb.removeChannel(channel);channel=null;}await sb.auth.signOut();UI.si={step:'email',email:''};UI.wz=null;UI.screen='home';render();}
+async function signOut(){if(channel){sb.removeChannel(channel);channel=null;}await sb.auth.signOut();UI.si={step:'pw',email:''};UI.wz=null;UI.screen='home';render();}
 
 async function sendCode(email){
   if(Date.now()-UI.lastSend<55000){toast(t('si_wait'));return false;}
@@ -767,14 +767,20 @@ function home(){const pr=(OFFICE.settings&&OFFICE.settings.prices)||['$149','$19
   <footer class="pfoot ftuF"><div class="fbrand">${brand()}</div><div class="flinks"><a href="#" data-act="goSignin">${t('staff')}</a><a href="#" data-act="legal" data-k="privacy">${E('Privacidad','Privacy')}</a><a href="#" data-act="legal" data-k="terms">${E('Términos','Terms')}</a>${OFFICE.phone?`<a href="tel:${esc(OFFICE.phone.replace(/\D/g,''))}">${esc(OFFICE.phone)}</a>`:''}</div><span class="fc">© ${new Date().getFullYear()} ${esc(OFFICE.name)}${OFFICE.city?' · '+esc(OFFICE.city):''} · ${E('Portal por','Portal by')} Starling AI</span></footer></div>`;}
 
 function signinPage(){const s=UI.si;
-  const body=s.step==='code'
+  const body=s.step==='pw'
+   ?`<label class="f">${t('si_email')}<input class="i" id="siEmail" type="email" autocomplete="username" value="${esc(s.email)}" placeholder="you@email.com"></label>
+     <label class="f" style="margin-top:12px">${E('Contraseña','Password')}<input class="i" id="siPw" type="password" autocomplete="current-password" data-enter="siPw"></label>
+     <button class="pbtn wide" style="margin-top:14px" data-act="siPw" ${UI.busy?'disabled':''}>🔒 ${t('si_verify')}</button>
+     <p class="small" style="text-align:center;margin:12px 0 0"><a href="#" data-act="siUseCode">${E('¿Primera vez u olvidó su contraseña? Reciba un código por correo','First time, or forgot your password? Get a code by email')}</a></p>
+     <p style="text-align:center;margin:14px 0 0">${t('si_new')} <a href="#" data-act="startWz"><b>${t('si_create')}</b></a></p>`
+   :s.step==='code'
    ?`<p class="muted" style="margin:0 0 12px">${t('si_sent',{e:'<b>'+esc(s.email)+'</b>'})}</p>
      <input class="i code" id="siCode" inputmode="numeric" autocomplete="one-time-code" maxlength="10" placeholder="••••••••" data-enter="siVerify">
      <button class="pbtn wide" style="margin-top:14px" data-act="siVerify" ${UI.busy?'disabled':''}>${t('si_verify')}</button>
      <div class="row" style="justify-content:space-between;margin-top:12px"><a href="#" class="small" data-act="siResend">${UI.lang==='es'?'Reenviar código':'Resend code'}</a><a href="#" class="small" data-act="siBack">${t('si_other')}</a></div>`
    :`<label class="f">${t('si_email')}<input class="i" id="siEmail" type="email" autocomplete="email" value="${esc(s.email)}" placeholder="you@email.com" data-enter="siSend"></label>
      <button class="pbtn wide" style="margin-top:14px" data-act="siSend" ${UI.busy?'disabled':''}>🔒 ${t('si_send')}</button>
-     <p style="text-align:center;margin:14px 0 0">${t('si_new')} <a href="#" data-act="startWz"><b>${t('si_create')}</b></a></p>`;
+     <p class="small" style="text-align:center;margin:12px 0 0"><a href="#" data-act="siUsePw">${E('Entrar con contraseña','Sign in with password')}</a></p>`;
   return `<div class="pub"><div class="sibar"><a href="#" data-act="home" class="small">← ${esc(OFFICE.name)}</a><span class="sp"></span><button class="lnk" data-act="lang">🌐 ${t('other')}</button></div>
   <div class="siWrap"><div class="siCard solo"><div style="text-align:center">${logo()}<h2 style="margin:14px 0 18px">${t('si_t',{n:esc(OFFICE.name)})}</h2></div>${body}<p class="small muted" style="text-align:center;margin:18px 0 0"><a href="#" data-act="legal" data-k="privacy">${E('Privacidad','Privacy')}</a> · <a href="#" data-act="legal" data-k="terms">${E('Términos','Terms')}</a></p></div></div></div>`;}
 
@@ -793,6 +799,7 @@ function wizard(){const w=UI.wz;const signedIn=!!SESSION;const total=signedIn?4:
     <label class="f">${t('wz_last')}<input class="i ${e.last?'bad':''}" id="wzLast" autocomplete="family-name" value="${esc(w.last)}"></label>
     <label class="f">${t('wz_phone')}<input class="i ${e.phone?'bad':''}" id="wzPhone" type="tel" autocomplete="tel" value="${esc(w.phone)}" placeholder="(713) 555-0142"></label>
     <label class="f">${t('wz_email')}<input class="i ${e.email?'bad':''}" id="wzEmail" type="email" autocomplete="email" value="${esc(w.email)}" ${signedIn?'readonly':''}></label>
+    ${signedIn?'':`<label class="f">${E('Cree una contraseña (mínimo 8 caracteres)','Create a password (at least 8 characters)')}<input class="i ${e.pw?'bad':''}" id="wzPw" type="password" autocomplete="new-password" placeholder="${w.pw?'••••••••':''}"></label>`}
     <label class="f">${t('wz_lang')}<select class="i" id="wzLang"><option value="es" ${w.lang==='es'?'selected':''}>Español</option><option value="en" ${w.lang==='en'?'selected':''}>English</option></select></label></div>
     <label class="row small" style="margin-top:16px;max-width:620px;align-items:flex-start;gap:10px"><input type="checkbox" id="wzTerms" ${w.terms?'checked':''} style="width:20px;height:20px;flex:none;accent-color:var(--green)"> <span class="${e.terms?'bad':''}">${E('Acepto los <a href="#" data-act="legal" data-k="terms">Términos de uso</a> y he leído el <a href="#" data-act="legal" data-k="privacy">Aviso de privacidad</a>.','I agree to the <a href="#" data-act="legal" data-k="terms">Terms of use</a> and have read the <a href="#" data-act="legal" data-k="privacy">Privacy notice</a>.')}</span></label>
     <label class="row small" style="margin-top:12px;max-width:620px;align-items:flex-start;gap:10px"><input type="checkbox" id="wzTexts" ${w.texts?'checked':''} style="width:20px;height:20px;flex:none;accent-color:var(--green)"> <span>${t('wz_consent')} ${E('(Opcional)','(Optional)')}</span></label>`;}
@@ -804,11 +811,11 @@ function wizard(){const w=UI.wz;const signedIn=!!SESSION;const total=signedIn?4:
   <div class="prog"><i style="width:${pct}%"></i></div><div class="wzBody" style="max-width:760px;margin:0 auto;padding:28px 18px 120px">${body}</div>
   <div class="wzFoot"><button class="lnk big" data-act="wzBack">‹ ${t('back')}</button><button class="pbtn" data-act="${w.step===4?'wzVerify':'wzNext'}" ${UI.busy?'disabled':''}>${last?t('finish'):t('next')}</button></div></div>`;}
 function captureWz(){const w=UI.wz;if(!w)return;const g=id=>{const e=document.getElementById(id);return e?e.value:null;};
-  if(w.step===3){w.first=(g('wzFirst')??w.first).trim();w.last=(g('wzLast')??w.last).trim();w.phone=(g('wzPhone')??w.phone).trim();if(!SESSION)w.email=(g('wzEmail')??w.email).trim().toLowerCase();w.lang=g('wzLang')||w.lang;const c=document.getElementById('wzTerms');if(c)w.terms=c.checked;const x=document.getElementById('wzTexts');if(x)w.texts=x.checked;}}
+  if(w.step===3){w.first=(g('wzFirst')??w.first).trim();w.last=(g('wzLast')??w.last).trim();w.phone=(g('wzPhone')??w.phone).trim();if(!SESSION)w.email=(g('wzEmail')??w.email).trim().toLowerCase();w.lang=g('wzLang')||w.lang;const pw=g('wzPw');if(pw)w.pw=pw;const c=document.getElementById('wzTerms');if(c)w.terms=c.checked;const x=document.getElementById('wzTexts');if(x)w.texts=x.checked;}}
 async function wzNext(){const w=UI.wz;captureWz();
   if(w.step===2&&!w.mode)return;
   if(w.step===2&&w.mode!=='upload'&&!w.slot){toast(t('ap_pick'));return;}
-  if(w.step===3){w.err={first:w.first.length<1,last:w.last.length<1,phone:w.phone.replace(/\D/g,'').length<10,email:!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(w.email),terms:!w.terms};
+  if(w.step===3){w.err={first:w.first.length<1,last:w.last.length<1,phone:w.phone.replace(/\D/g,'').length<10,email:!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(w.email),terms:!w.terms,pw:!SESSION&&(w.pw||'').length<8};
     if(Object.values(w.err).some(Boolean)){toast(t('req'));return render();}
     if(SESSION){w.pending=true;return finishSignup();}
     UI.busy=true;render();const ok=await sendCode(w.email);UI.busy=false;if(ok){w.step=4;w.pending=true;}return render();}
@@ -819,6 +826,7 @@ async function finishSignup(){const w=UI.wz;UI.busy=true;UI.screen='loading';ren
     p_intake:{help:w.help,inc:w.inc,mode:w.mode,consent:{texts:!!w.texts,at:new Date().toISOString()}},p_appt_at:appt,p_appt_mode:w.mode==='upload'?'online':(w.mode||'online')});
   UI.busy=false;
   if(error){toast(t('err')+' ('+error.message+')');UI.screen='wz';w.pending=false;w.step=3;return render();}
+  if(w.pw){const {error:pe}=await sb.auth.updateUser({password:w.pw});w.pw=null;if(pe)UI.askPw=true;}
   const texts=!!w.texts;setLang(w.lang);UI.wz=null;await sb.rpc('claim_access');
   await recordConsent('terms',true);if(texts)await recordConsent('sms',true);
   UI.tab='docs';await loadClient();
@@ -834,7 +842,7 @@ function portal(){if(!C)return '';const c=C.c;const miss=missingKinds(c,C.docs);
   const first=(c.name||'').split(' ')[0];
   return `<div class="shell"><aside class="side"><div class="brand">${logo()}<div><b>${esc(OFFICE.name)}</b><small>${UI.lang==='es'?'Portal del cliente':'Client portal'}</small></div></div>
   ${CTABS.map(([k,ic,l])=>`<button class="nav ${UI.tab===k?'on':''}" data-act="tab" data-t="${k}"><span class="ic">${ic}</span>${t(l)}${k==='messages'&&unread?`<span class="ct">${unread}</span>`:''}${k==='docs'&&miss.length&&c.stage===0?`<span class="ct">${miss.length}</span>`:''}</button>`).join('')}
-  <div class="foot">${esc(c.email)}<br><a href="#" data-act="signout" style="color:var(--gold)">${t('signout')}</a></div></aside>
+  <div class="foot">${esc(c.email)}<br><a href="#" data-act="pwOpen" style="color:#DCE4DC">${E('Cambiar contraseña','Change password')}</a> · <a href="#" data-act="signout" style="color:var(--gold)">${t('signout')}</a></div></aside>
   <main class="main"><div class="top"><div><h1>${t('hi',{n:esc(first)})} 👋</h1><div class="muted small">${C.prep?t('prep_is',{n:esc(C.prep.name)}):t('prep_none')}</div></div><div class="who"><button class="lnk" data-act="lang">🌐 ${t('other')}</button><button class="btn ghost sm" data-act="signout">${t('signout')}</button></div></div>
   ${clientTab(c,miss)}</main></div>`;}
 function clientTab(c,miss){const req=required(c);
@@ -882,7 +890,7 @@ function office(){const admin=ME.staff.role==='admin';const pend=O.appts.filter(
   const titles={dash:'Dashboard',clients:'Clients',appts:'Appointment requests',team:'Team',settings:'Office settings'};
   return `<div class="shell"><aside class="side"><div class="brand">${logo()}<div><b>${esc(OFFICE.name)}</b><small>${admin?'Back office · Admin':'Preparer workspace'}</small></div></div>
   ${nav.map(([k,ic,l,ct])=>`<button class="nav ${UI.otab===k&&!UI.cid?'on':''}" data-act="otab" data-t="${k}"><span class="ic">${ic}</span>${l}${ct?`<span class="ct">${ct}</span>`:''}</button>`).join('')}
-  <div class="foot">${esc(ME.staff.name)}<br><a href="#" data-act="signout" style="color:var(--gold)">Sign out</a></div></aside>
+  <div class="foot">${esc(ME.staff.name)}<br><a href="#" data-act="pwOpen" style="color:#DCE4DC">Change password</a> · <a href="#" data-act="signout" style="color:var(--gold)">Sign out</a></div></aside>
   <main class="main">${UI.cid?clientFile(clientById(UI.cid)):`<div class="top"><div><h1>${titles[UI.otab]}</h1><div class="muted small">${admin?'All clients in your office':'Your assigned clients'}</div></div><div class="who"><button class="btn ghost sm" data-act="signout">Sign out</button></div></div>${officeTab(admin)}`}</main></div>`;}
 function officeTab(admin){const cl=O.clients;
   switch(UI.otab){
@@ -1085,6 +1093,7 @@ function consentCard(){const L2=C.cons||[];const tr=lastCons(L2,'terms'),sm=last
   const d=x=>esc(fmtD(x));
   return `<div class="card" style="max-width:640px"><h2>${E('Privacidad y consentimientos','Privacy and consents')}</h2>
   <div class="consRow"><span>${E('Términos de uso y aviso de privacidad','Terms of use and privacy notice')}<br><span class="small muted">${tr&&tr.granted?E('Aceptados el ','Accepted ')+d(tr.created_at):E('No registrado','Not recorded')}</span></span><span class="small"><a href="#" data-act="legal" data-k="terms">${E('Términos','Terms')}</a> · <a href="#" data-act="legal" data-k="privacy">${E('Privacidad','Privacy')}</a></span></div>
+  <div class="consRow"><span>${E('Contraseña','Password')}<br><span class="small muted">${E('Para entrar sin esperar un código','To sign in without waiting for a code')}</span></span><button class="btn ghost sm" data-act="pwOpen">${E('Crear o cambiar','Create or change')}</button></div>
   <div class="consRow"><span>${E('Mensajes de texto','Text messages')}<br><span class="small muted">${sm&&sm.granted?E('Activados','On'):E('Desactivados','Off')}</span></span><button class="btn ghost sm" data-act="smsToggle" data-on="${sm&&sm.granted?0:1}">${sm&&sm.granted?E('Desactivar','Turn off'):E('Activar','Turn on')}</button></div>
   ${on7||u7?`<div class="consRow"><span>${E('Uso de su información de impuestos (Sección 7216)','Use of your tax information (Section 7216)')}<br><span class="small muted">${use7216Ok(u7)?E('Firmado el ','Signed ')+d(u7.created_at)+E(' · vence ',' · expires ')+d(u7.expires_at):E('No ha dado su consentimiento','No consent given')}</span></span>${use7216Ok(u7)?`<button class="btn ghost sm" data-act="c7Revoke">${E('Retirar','Withdraw')}</button>`:on7?`<button class="btn ghost sm" data-act="c7Open">${E('Ver formulario','View form')}</button>`:''}</div>`:''}
   </div>`;}
@@ -1112,22 +1121,30 @@ function mfaPage(){const m=UI.mfa||{};let body='';
   const input=m.mode==='enroll'||m.mode==='verify'?`<input class="i code" id="mfaCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="••••••" data-enter="mfaVerify"><button class="pbtn wide" style="margin-top:14px" data-act="mfaVerify" ${UI.busy?'disabled':''}>${m.mode==='enroll'?'Turn on two-step sign-in':'Verify'}</button>`:'';
   return `<div class="auth"><div class="authBox" style="text-align:center">${logo()}${body}${input}<p class="small muted" style="margin-top:14px">${m.mode==='verify'?'Lost your phone? Ask your office admin to reset two-step sign-in. ':''}<a href="#" data-act="signout">Sign out</a></p></div></div>`;}
 
+
+/* passwords */
+function pwModal(first){return `<h2>${first?E('Cree una contraseña','Create a password'):E('Cambiar contraseña','Change password')}</h2>
+  <p class="muted small">${first?E('Así la próxima vez entra con su correo y contraseña, sin esperar un código.','Next time, sign in with your email and password, no code needed.'):E('Mínimo 8 caracteres.','At least 8 characters.')}</p>
+  <label class="f">${E('Nueva contraseña','New password')}<input class="i" id="pw1" type="password" autocomplete="new-password"></label>
+  <label class="f" style="margin-top:10px">${E('Escríbala otra vez','Type it again')}<input class="i" id="pw2" type="password" autocomplete="new-password" data-enter="pwSave"></label>
+  <div class="row" style="margin-top:16px;justify-content:flex-end"><button class="btn ghost" data-act="closeModal">${first?E('Ahora no','Not now'):E('Cancelar','Cancel')}</button><button class="btn" data-act="pwSave">${E('Guardar contraseña','Save password')}</button></div>`;}
+
 /* ================== RENDER ================== */
 function render(){const a=$('#app');let h='';
   switch(UI.screen){case 'loading':h=`<div class="auth"><div class="authBox" style="text-align:center">${OFFICE?logo():''}<p class="muted" style="margin-top:14px">${UI.lang==='es'?'Cargando…':'Loading…'}</p></div></div>`;break;
   case 'home':h=home();break;case 'signin':h=signinPage();break;case 'wz':h=wizard();break;case 'portal':h=portal();break;case 'office':h=office();break;case 'noaccess':h=noAccess();break;case 'legal':h=legalPage();break;case 'c7216':h=c7216Page();break;case 'mfa':h=mfaPage();break;}
-  const keep=document.activeElement&&document.activeElement.id;a.innerHTML=h;const th=$('#thread');if(th)th.scrollTop=th.scrollHeight;if(keep==='cq'){const e=$('#cq');if(e){e.focus();e.setSelectionRange(e.value.length,e.value.length);}}}
+  const keep=document.activeElement&&document.activeElement.id;a.innerHTML=h;if(UI.askPw&&(UI.screen==='portal'||UI.screen==='office')){UI.askPw=false;modal(pwModal(true));setTimeout(()=>$('#pw1')?.focus(),50);}const th=$('#thread');if(th)th.scrollTop=th.scrollHeight;if(keep==='cq'){const e=$('#cq');if(e){e.focus();e.setSelectionRange(e.value.length,e.value.length);}}}
 
 /* ================== EVENTS ================== */
 const ACT={
   home:()=>{UI.screen=SESSION?(ME.staff?(O?'office':'mfa'):C?'portal':'noaccess'):'home';if(!SESSION)UI.screen='home';render();scrollTo(0,0);},
   lang:()=>{captureWz();setLang(UI.lang==='es'?'en':'es');},
-  goSignin:()=>{if(SESSION)return afterAuth();UI.screen='signin';UI.si={step:'email',email:''};render();setTimeout(()=>$('#siEmail')?.focus(),50);},
+  goSignin:()=>{if(SESSION)return afterAuth();UI.screen='signin';UI.si={step:'pw',email:''};render();setTimeout(()=>$('#siEmail')?.focus(),50);},
   startWz:()=>{UI.wz=newWz();UI.screen='wz';render();scrollTo(0,0);},
   siSend:async()=>{const e=($('#siEmail')?.value||'').trim().toLowerCase();if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)){toast(t('si_bad_email'));return;}UI.si.email=e;UI.busy=true;render();const ok=await sendCode(e);UI.busy=false;if(ok)UI.si.step='code';render();setTimeout(()=>$('#siCode')?.focus(),50);},
   siResend:async()=>{if(await sendCode(UI.si.email))toast('✓');},
   siBack:()=>{UI.si.step='email';render();},
-  siVerify:async()=>{const c=($('#siCode')?.value||'').replace(/\D/g,'');if(c.length<6||c.length>10){toast(t('si_bad_code'));return;}UI.busy=true;render();const ok=await verifyCode(UI.si.email,c);UI.busy=false;if(!ok)render();},
+  siVerify:async()=>{const c=($('#siCode')?.value||'').replace(/\D/g,'');if(c.length<6||c.length>10){toast(t('si_bad_code'));return;}UI.busy=true;render();UI.askPw=true;const ok=await verifyCode(UI.si.email,c);if(!ok)UI.askPw=false;UI.busy=false;if(!ok)render();},
   wzToggle:(el)=>{const w=UI.wz,k=el.dataset.k,i=+el.dataset.i;w[k]=w[k].includes(i)?w[k].filter(x=>x!==i):w[k].concat(i);render();},
   wzMode:(el)=>{UI.wz.mode=el.dataset.m;render();},
   wzSlot:(el)=>{UI.wz.slot=el.dataset.s;render();},
@@ -1195,6 +1212,16 @@ const ACT={
     const was=UI.mfa.mode;const {data:{session}}=await sb.auth.getSession();SESSION=session;UI.mfa=null;UI.screen='office';await loadOffice();render();toast(was==='enroll'?'Two-step sign-in is on':'Signed in');},
   resetMfa:async(el)=>{const s=O.staff.find(x=>x.user_id===el.dataset.id);if(!window.confirm(`Reset two-step sign-in for ${s?.name||'this person'}? They'll set it up again next time they sign in.`))return;
     const {error}=await sb.rpc('admin_reset_mfa',{p_user:el.dataset.id});if(error)return toast('Could not reset: '+error.message);toast('Two-step sign-in reset');},
+
+  siPw:async()=>{const e=($('#siEmail')?.value||'').trim().toLowerCase(),p=$('#siPw')?.value||'';if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)){toast(t('si_bad_email'));return;}if(!p){toast(E('Escriba su contraseña.','Enter your password.'));return;}
+    UI.si.email=e;UI.busy=true;render();const {error}=await sb.auth.signInWithPassword({email:e,password:p});UI.busy=false;
+    if(error){render();if($('#siEmail'))$('#siEmail').value=e;return toast(/invalid/i.test(error.message)?E('Correo o contraseña incorrectos. Si nunca creó una contraseña, pida un código.','Wrong email or password. If you never created a password, get a code instead.'):/rate|too many/i.test(error.message)?E('Demasiados intentos. Espere unos minutos.','Too many tries. Wait a few minutes.'):t('err')+' ('+error.message+')');}},
+  siUseCode:()=>{const e=($('#siEmail')?.value||'').trim();if(e)UI.si.email=e;UI.si.step='email';render();setTimeout(()=>$('#siEmail')?.focus(),50);},
+  siUsePw:()=>{const e=($('#siEmail')?.value||'').trim();if(e)UI.si.email=e;UI.si.step='pw';render();},
+  pwOpen:()=>{modal(pwModal(false));setTimeout(()=>$('#pw1')?.focus(),50);},
+  pwSave:async()=>{const a=$('#pw1')?.value||'',b=$('#pw2')?.value||'';if(a.length<8)return toast(E('Use al menos 8 caracteres.','Use at least 8 characters.'));if(a!==b)return toast(E('Las contraseñas no coinciden.','The passwords don’t match.'));
+    const {error}=await sb.auth.updateUser({password:a});if(error)return toast(/same/i.test(error.message)?E('Esa ya es su contraseña.','That is already your password.'):/weak|pwned|leak/i.test(error.message)?E('Esa contraseña es muy común. Elija otra.','That password is too common. Pick another.'):t('err')+' ('+error.message+')');
+    modal('');toast(E('Contraseña guardada. La próxima vez entre con su correo y contraseña.','Password saved. Next time, sign in with your email and password.'));},
   closeModal:()=>modal(''),closeModalBg:(el,ev)=>{if(ev.target===el)modal('');}
 };
 function confirmBox(){return window.confirm(UI.lang==='es'&&UI.screen==='portal'?'¿Quitar este archivo?':'Remove this file?');}
